@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fox Remote: Fuchs-Orange auf dunklem Grund (Design by Mr.Fox) -->
+    <color name="md_primary">#F57C1F</color>
+    <color name="md_on_primary">#2A1608</color>
+    <color name="md_primary_container">#7A3A0A</color>
+    <color name="md_on_primary_container">#FFE3CC</color>
+    <color name="md_secondary">#FFB070</color>
+    <color name="md_on_secondary">#402D00</color>
+    <color name="md_secondary_container">#3A2A1E</color>
+    <color name="md_on_secondary_container">#FFE3C7</color>
+    <color name="md_tertiary">#9FD49B</color>
+    <color name="md_on_tertiary">#0B390F</color>
+    <color name="md_tertiary_container">#245024</color>
+    <color name="md_on_tertiary_container">#BBF0B5</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+    <color name="md_background">#0C0C0F</color>
+    <color name="md_surface">#0C0C0F</color>
+    <color name="md_on_surface">#EDE0DC</color>
+    <color name="md_surface_variant">#53433F</color>
+    <color name="md_on_surface_variant">#D8C2BB</color>
+    <color name="md_surface_container_lowest">#08080A</color>
+    <color name="md_surface_container_low">#141418</color>
+    <color name="md_surface_container">#1A1A1F</color>
+    <color name="md_surface_container_high">#232329</color>
+    <color name="md_surface_container_highest">#2D2D34</color>
+    <color name="md_outline">#A08C86</color>
+    <color name="md_outline_variant">#53433F</color>
+    <color name="md_inverse_surface">#EDE0DC</color>
+    <color name="md_inverse_on_surface">#362F2D</color>
+    <color name="md_inverse_primary">#B85A12</color>
+
+    <!-- Console states -->
+    <color name="state_ready">#8BD88F</color>
+    <color name="state_standby">#F4C06C</color>
+    <color name="state_unknown">#A08C86</color>
+
+    <color name="accent">@color/md_primary</color>
+
+    <color name="stream_text">@android:color/white</color>
+    <color name="stream_background">@android:color/black</color>
+    <color name="stream_overlay_background">#99000000</color>
+
+    <color name="control_primary">#22ffffff</color>
+    <color name="control_pressed">#88ffffff</color>
+
+    <color name="item_delete_background">#B71C1C</color>
+</resources>
