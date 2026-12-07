@@ -420,4 +420,5 @@
     <string name="help_not_found_away">Away from home? Sign in to PlayStation Network in Settings > Play away from home.</string>
     <string name="preferences_about_update_title">App update</string>
     <string name="preferences_about_update_summary">Check for a new version of Fox Remote</string>
+    <string name="regist_account_manual_info">Without Sony sign-in: type your Account ID (Base64) into the field below yourself, for example from a website that converts your PSN name into the Account ID. At home on Wi-Fi, Fox Remote then needs no PSN at all.</string>
 </resources>

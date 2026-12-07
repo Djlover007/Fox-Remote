@@ -88,7 +88,7 @@
     <string name="regist_step_console">Deine Konsole</string>
     <string name="regist_step_account">Dein PlayStation-Konto</string>
     <string name="regist_step_pin">Kopplungs-Code</string>
-    <string name="regist_account_info">Zum Koppeln braucht man deine PSN-Konto-ID. Fox Remote kann sie für dich holen:</string>
+    <string name="regist_account_info">Zum Koppeln braucht man einmal deine PSN-Konto-ID. Fox Remote kann sie über die Sony-Anmeldung holen, oder du trägst sie selbst ein:</string>
     <string name="regist_guide_sign_in">Melde dich mit deinem Sony-Konto an. Passkeys und gespeicherte Passwörter gehen wie gewohnt.</string>
     <string name="regist_guide_redirect">Es öffnet sich eine Seite, auf der nur „redirect“ steht.</string>
     <string name="regist_guide_leaf">Tipp im Browser auf diesen Blatt-Knopf. Fox Remote trägt dann deine Konto-ID ein.</string>
@@ -371,4 +371,5 @@
     <string name="help_not_found_remote_play">Schalte Remote Play auf der Konsole ein: bei der PS5 unter Einstellungen › System › Remote Play, bei der PS4 unter Einstellungen › Verbindungseinstellungen für Remote Play.</string>
     <string name="help_not_found_ip">Immer noch nicht gefunden? Füge die Konsole über ihre IP-Adresse hinzu. Die steht unter Einstellungen › Netzwerk › Verbindungsstatus.</string>
     <string name="help_not_found_away">Unterwegs? Melde dich in Einstellungen › Unterwegs spielen beim PlayStation Network an.</string>
+    <string name="regist_account_manual_info">Ohne Sony-Anmeldung: Trag deine Konto-ID (Base64) einfach selbst unten ins Feld ein, z. B. von einer Webseite, die deinen PSN-Namen in die Konto-ID umrechnet. Zu Hause im WLAN braucht Fox Remote danach gar kein PSN.</string>
 </resources>
