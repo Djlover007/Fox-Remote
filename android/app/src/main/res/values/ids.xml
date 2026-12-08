@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fox Remote: Merker fuer den Startpunkt beim Verschieben einer Taste -->
+    <item name="tag_drag_start_x" type="id" />
+    <item name="tag_drag_start_y" type="id" />
+</resources>

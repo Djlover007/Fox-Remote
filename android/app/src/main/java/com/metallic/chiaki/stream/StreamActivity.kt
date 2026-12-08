@@ -23,6 +23,7 @@ import android.util.Log
 import android.util.Rational
 import android.view.*
 import android.widget.EditText
+import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
@@ -43,6 +44,7 @@ import com.metallic.chiaki.lib.ConnectVideoProfile
 import com.metallic.chiaki.main.MainActivity
 import com.metallic.chiaki.session.*
 import com.metallic.chiaki.touchcontrols.DefaultTouchControlsFragment
+import com.metallic.chiaki.touchcontrols.DPadView
 import com.metallic.chiaki.touchcontrols.TouchControlsFragment
 import com.metallic.chiaki.settings.SettingsActivity
 import io.reactivex.disposables.CompositeDisposable
@@ -56,6 +58,8 @@ private object CreateErrorDialog: DialogContents()
 private object PinRequestDialog: DialogContents()
 private object StreamMenuDialog: DialogContents()
 private object PsnErrorDialog: DialogContents()
+// Fox Remote: the console's on-screen keyboard, typed on the phone
+private object KeyboardDialog: DialogContents()
 
 class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListener
 {
@@ -193,6 +197,18 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			if(it)
 				showHint(getString(R.string.stream_cant_display), HINT_LONG_MS)
 		})
+		// Fox Remote: the console opened its keyboard, so offer to type on the phone
+		viewModel.session.keyboard.observe(this, Observer { text ->
+			if(text != null)
+			{
+				if(dialogContents != KeyboardDialog)
+					showKeyboardDialog(text)
+			}
+			else if(dialogContents == KeyboardDialog)
+				dialog?.dismiss()
+		})
+		wireRemoteControls()
+		setRemoteControlEnabled(Preferences(this).remoteControlEnabled)
 		adjustStreamViewAspect()
 
 		if(Preferences(this).rumbleEnabled)
@@ -303,8 +319,11 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 	private var lastFragmentControllerState = com.metallic.chiaki.lib.ControllerState()
 	private var lastStreamTouchpadControllerState = com.metallic.chiaki.lib.ControllerState()
 
+	// Fox Remote: the big remote-control buttons for menus and media
+	private var lastRemoteControllerState = com.metallic.chiaki.lib.ControllerState()
+
 	private fun updateCombinedTouchState() {
-		viewModel.input.touchControllerState = lastFragmentControllerState or lastStreamTouchpadControllerState or lastSecondScreenControllerState or lastMenuControllerState
+		viewModel.input.touchControllerState = lastFragmentControllerState or lastStreamTouchpadControllerState or lastSecondScreenControllerState or lastMenuControllerState or lastRemoteControllerState
 	}
 
 	private var secondScreen: SecondScreenPresentation? = null
@@ -956,9 +975,25 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		} ?: getString(R.string.stream_menu_title)
 		// Super resolution can be turned off and on to compare, when this stream uses it
 		val upscalingEnabled = videoRenderer?.takeIf { it.upscalingAvailable }?.upscalingEnabled
+		// Fox Remote: reopen the phone keyboard while the console is asking for text
+		val keyboardText = viewModel.session.keyboard.value
 		val items = listOfNotNull<Pair<String, () -> Unit>>(
 			getString(R.string.action_stream_menu_resume) to {},
 			getString(R.string.button_ps) to { pressPsButton() },
+			keyboardText?.let { getString(R.string.stream_keyboard_title) to { showKeyboardDialog(it) } },
+			// Fox Remote: big remote-control buttons for menus and media
+			(if(binding.remoteControl.root.isVisible) getString(R.string.stream_remote_off) else getString(R.string.stream_remote_on)) to {
+				setRemoteControlEnabled(!binding.remoteControl.root.isVisible)
+			},
+			// Fox Remote: move the on-screen buttons around
+			controlsFragment()?.let { fragment ->
+				(if(fragment.editMode) getString(R.string.stream_edit_controls_done) else getString(R.string.stream_edit_controls)) to {
+					setControlsEditMode(!fragment.editMode)
+				}
+			},
+			controlsFragment()?.takeIf { it.editMode }?.let {
+				getString(R.string.stream_edit_controls_reset) to { it.resetLayout() }
+			},
 			getString(if(statsVisible) R.string.action_hide_stats else R.string.action_show_stats) to { setStatsVisible(!statsVisible) },
 			upscalingEnabled?.let { enabled ->
 				getString(if(enabled) R.string.action_upscaling_off else R.string.action_upscaling_on) to { setUpscalingEnabled(!enabled) }
@@ -974,6 +1009,126 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			.create()
 		dialogContents = StreamMenuDialog
 		dialog?.show()
+	}
+
+	/**
+	 * Fox Remote: the big remote-control buttons send the same controller state as the normal
+	 * on-screen controls, combined in updateCombinedTouchState(). Wired once; shown on demand.
+	 */
+	private fun wireRemoteControls()
+	{
+		val rc = binding.remoteControl
+		fun button(mask: UInt) = { pressed: Boolean ->
+			lastRemoteControllerState = lastRemoteControllerState.copy().apply {
+				buttons = if(pressed) buttons or mask else buttons and mask.inv()
+			}
+			updateCombinedTouchState()
+		}
+		rc.remoteCrossButton.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_CROSS)
+		rc.remoteMoonButton.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_MOON)
+		rc.remotePyramidButton.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_PYRAMID)
+		rc.remoteL1Button.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_L1)
+		rc.remoteR1Button.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_R1)
+		rc.remotePsButton.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_PS)
+		rc.remoteOptionsButton.buttonPressedCallback = button(com.metallic.chiaki.lib.ControllerState.BUTTON_OPTIONS)
+		rc.remoteDpadView.stateChangeCallback = { direction ->
+			lastRemoteControllerState = lastRemoteControllerState.copy().apply {
+				buttons = ((buttons
+							and com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_LEFT.inv()
+							and com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_RIGHT.inv()
+							and com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_UP.inv()
+							and com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_DOWN.inv())
+						or when(direction)
+						{
+							DPadView.Direction.UP -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_UP
+							DPadView.Direction.DOWN -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_DOWN
+							DPadView.Direction.LEFT -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_LEFT
+							DPadView.Direction.RIGHT -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_RIGHT
+							DPadView.Direction.LEFT_UP -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_LEFT or com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_UP
+							DPadView.Direction.LEFT_DOWN -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_LEFT or com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_DOWN
+							DPadView.Direction.RIGHT_UP -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_RIGHT or com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_UP
+							DPadView.Direction.RIGHT_DOWN -> com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_RIGHT or com.metallic.chiaki.lib.ControllerState.BUTTON_DPAD_DOWN
+							null -> 0U
+						})
+			}
+			updateCombinedTouchState()
+		}
+	}
+
+	private fun controlsFragment() =
+		supportFragmentManager.findFragmentById(R.id.controlsFragment) as? TouchControlsFragment
+
+	/** Fox Remote: turns the move-buttons mode on or off; the controls must be visible to edit them */
+	private fun setControlsEditMode(enabled: Boolean)
+	{
+		val fragment = controlsFragment() ?: return
+		if(enabled)
+		{
+			setRemoteControlEnabled(false)
+			viewModel.setOnScreenControlsEnabled(true)
+			showHint(getString(R.string.controls_edit_hint), HINT_LONG_MS)
+		}
+		fragment.editMode = enabled
+	}
+
+	/** Fox Remote: shows or hides the remote-control buttons; the normal on-screen controls step aside */
+	private fun setRemoteControlEnabled(enabled: Boolean)
+	{
+		binding.remoteControl.root.isVisible = enabled
+		// Release anything held when switching off, so no button stays stuck
+		if(!enabled && lastRemoteControllerState.buttons != 0U)
+		{
+			lastRemoteControllerState = com.metallic.chiaki.lib.ControllerState()
+			updateCombinedTouchState()
+		}
+		// The two control styles overlap, so the normal controls give way to the remote
+		if(enabled)
+			viewModel.setOnScreenControlsEnabled(false)
+		Preferences(this).remoteControlEnabled = enabled
+	}
+
+	/**
+	 * Fox Remote: the console's text field is shown on the phone instead of its own keyboard, so
+	 * text can be typed with the phone keyboard. What is typed goes to the console as it is entered,
+	 * OK keeps it, Cancel drops it. The console can also close the keyboard itself (keyboard == null).
+	 */
+	private fun showKeyboardDialog(initialText: String)
+	{
+		if(dialog != null && dialogContents != KeyboardDialog)
+			dialog?.dismiss()
+		val input = EditText(this).apply {
+			setText(initialText)
+			setSelection(text.length)
+			inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_FLAG_MULTI_LINE
+			setSingleLine(false)
+			hint = getString(R.string.stream_keyboard_hint)
+		}
+		// Send each change to the console; what the console echoes back doesn't move the cursor
+		input.addTextChangedListener(object: android.text.TextWatcher {
+			override fun afterTextChanged(s: android.text.Editable?) { viewModel.session.keyboardSetText(s?.toString() ?: "") }
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+		})
+		val container = FrameLayout(this).apply {
+			val pad = (24 * resources.displayMetrics.density).toInt()
+			setPadding(pad, pad / 2, pad, 0)
+			addView(input)
+		}
+		dialog = MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.stream_keyboard_title)
+			.setView(container)
+			.setPositiveButton(R.string.stream_keyboard_send) { _, _ -> viewModel.session.keyboardClose(accept = true) }
+			.setNegativeButton(android.R.string.cancel) { _, _ -> viewModel.session.keyboardClose(accept = false) }
+			.setOnDismissListener {
+				dialog = null
+				dialogContents = null
+				hideSystemUI()
+			}
+			.create()
+		dialogContents = KeyboardDialog
+		dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+		dialog?.show()
+		input.requestFocus()
 	}
 
 	/**

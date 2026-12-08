@@ -4,11 +4,13 @@ package com.metallic.chiaki.touchcontrols
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
+import com.metallic.chiaki.common.Preferences
 import com.metallic.chiaki.databinding.FragmentControlsBinding
 import com.metallic.chiaki.lib.ControllerState
 import io.reactivex.Observable
@@ -40,6 +42,12 @@ abstract class TouchControlsFragment : Fragment()
 
 	/** A double tap beside the controls */
 	var onBackgroundDoubleTap: (() -> Unit)? = null
+
+	/** Fox Remote: in edit mode the buttons are dragged to move instead of pressed */
+	open var editMode: Boolean = false
+
+	/** Fox Remote: puts the controls back to their normal places, size and look */
+	open fun resetLayout() {}
 }
 
 class DefaultTouchControlsFragment : TouchControlsFragment()
@@ -93,6 +101,78 @@ class DefaultTouchControlsFragment : TouchControlsFragment()
 		onScreenControlsEnabled?.observe(viewLifecycleOwner, Observer {
 			view.visibility = if(it) View.VISIBLE else View.GONE
 		})
+
+		applyCustomization()
+	}
+
+	// Fox Remote: the controls the user can move; the fixed-size ones can also be scaled
+	private fun movableViews(): Map<String, View> = mapOf(
+		"dpad" to binding.dpadView,
+		"face" to binding.faceButtonsLayout,
+		"lstick" to binding.leftAnalogStickView,
+		"rstick" to binding.rightAnalogStickView,
+		"touchpad" to binding.touchpadView,
+		"l1" to binding.l1ButtonView, "l2" to binding.l2ButtonView,
+		"r1" to binding.r1ButtonView, "r2" to binding.r2ButtonView,
+		"l3" to binding.l3ButtonView, "r3" to binding.r3ButtonView,
+		"ps" to binding.psButtonView, "options" to binding.optionsButtonView,
+		"share" to binding.shareButtonView
+	)
+	private val scalableIds = setOf("dpad", "face", "l1", "l2", "r1", "r2", "l3", "r3", "ps", "options", "share")
+
+	/** Applies the saved size, look and positions of the controls */
+	private fun applyCustomization()
+	{
+		val prefs = Preferences(requireContext())
+		val scale = prefs.controlsScale
+		binding.root.alpha = prefs.controlsAlpha
+		for((id, v) in movableViews())
+		{
+			val (x, y) = prefs.controlOffset(id)
+			v.translationX = x
+			v.translationY = y
+			val s = if(id in scalableIds) scale else 1f
+			v.scaleX = s
+			v.scaleY = s
+		}
+	}
+
+	override var editMode: Boolean = false
+		set(value)
+		{
+			field = value
+			val binding = _binding ?: return
+			val prefs = Preferences(requireContext())
+			for((id, v) in movableViews())
+				v.setOnTouchListener(if(value) dragListener(prefs, id) else null)
+			binding.editHintView.visibility = if(value) View.VISIBLE else View.GONE
+		}
+
+	private fun dragListener(prefs: Preferences, id: String) = View.OnTouchListener { v, event ->
+		when(event.actionMasked)
+		{
+			MotionEvent.ACTION_DOWN ->
+			{
+				v.setTag(R.id.tag_drag_start_x, event.rawX - v.translationX)
+				v.setTag(R.id.tag_drag_start_y, event.rawY - v.translationY)
+			}
+			MotionEvent.ACTION_MOVE ->
+			{
+				val sx = v.getTag(R.id.tag_drag_start_x) as? Float ?: return@OnTouchListener true
+				val sy = v.getTag(R.id.tag_drag_start_y) as? Float ?: return@OnTouchListener true
+				v.translationX = event.rawX - sx
+				v.translationY = event.rawY - sy
+			}
+			MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+				prefs.setControlOffset(id, v.translationX, v.translationY)
+		}
+		true
+	}
+
+	override fun resetLayout()
+	{
+		Preferences(requireContext()).resetControlsLayout()
+		applyCustomization()
 	}
 
 	private fun dpadStateChanged(direction: DPadView.Direction?)

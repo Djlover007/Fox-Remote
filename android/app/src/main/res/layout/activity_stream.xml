@@ -61,6 +61,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"/>
 
+    <!-- Fox Remote: Fernbedienungs-Modus, standardmäßig aus -->
+    <include
+        android:id="@+id/remoteControl"
+        layout="@layout/view_remote_control"
+        android:visibility="gone" />
+
     <!-- Hints when the stream starts, which fade out by themselves. Doesn't take touches. -->
     <TextView
         android:id="@+id/hintTextView"

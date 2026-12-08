@@ -37,6 +37,26 @@ object FoxUpdate
 
 	private class Release(val build: Long, val url: String, val notes: String)
 
+	/**
+	 * Picks the APK for this phone's processor: the 64-bit one (arm64) on modern phones,
+	 * the 32-bit one (arm32) on old phones, otherwise the universal APK. Matches by the
+	 * names the build produces (FoxRemote-arm64.apk, FoxRemote-arm32.apk, FoxRemote.apk).
+	 */
+	private fun chooseApk(apks: Map<String, String>): String?
+	{
+		val abis = Build.SUPPORTED_ABIS ?: emptyArray()
+		fun find(part: String) = apks.entries.firstOrNull { it.key.contains(part, true) }?.value
+		val universal = apks.entries.firstOrNull {
+			!it.key.contains("arm64", true) && !it.key.contains("arm32", true) && !it.key.contains("armeabi", true)
+		}?.value
+		if(abis.contains("arm64-v8a"))
+			find("arm64")?.let { return it }
+		if(abis.contains("armeabi-v7a"))
+			(find("arm32") ?: find("armeabi"))?.let { return it }
+		// Nothing specific fit, so take the universal APK, or whatever single APK there is
+		return universal ?: apks.values.firstOrNull()
+	}
+
 	private fun fetchLatest(): Release?
 	{
 		val c = URL("https://api.github.com/repos/$REPO/releases/latest").openConnection() as HttpURLConnection
@@ -52,13 +72,20 @@ object FoxUpdate
 			val tag = json.optString("tag_name")
 			val build = tag.removePrefix("build-").toLongOrNull() ?: return null
 			val assets = json.optJSONArray("assets") ?: return null
+			// Collect the APKs, then pick the one that fits this phone's processor; the
+			// universal APK is the fallback when there is no matching per-processor one.
+			val apks = HashMap<String, String>()
 			for(i in 0 until assets.length())
 			{
 				val a = assets.getJSONObject(i)
-				if(a.optString("name").endsWith(".apk"))
-					return Release(build, a.optString("browser_download_url"), json.optString("body"))
+				val name = a.optString("name")
+				if(name.endsWith(".apk", true))
+					apks[name] = a.optString("browser_download_url")
 			}
-			return null
+			if(apks.isEmpty())
+				return null
+			val url = chooseApk(apks) ?: return null
+			return Release(build, url, json.optString("body"))
 		}
 		finally
 		{

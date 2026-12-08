@@ -14,6 +14,25 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- Fox Remote: Hinweis im Bearbeiten-Modus -->
+    <TextView
+        android:id="@+id/editHintView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/stream_hint_background"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:text="@string/controls_edit_hint"
+        android:textColor="#F2FFFFFF"
+        android:textSize="14sp"
+        android:visibility="gone"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/centerGuideline"
         android:layout_width="wrap_content"

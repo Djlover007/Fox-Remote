@@ -71,6 +71,16 @@ android {
             }
         }
     }
+    // Fox Remote: eine schlanke APK je Prozessortyp (arm64 ~6 MB) plus eine universelle,
+    // die der In-App-Updater als Rückfall nimmt. Alle teilen denselben versionCode.
+    splits {
+        abi {
+            enable true
+            reset()
+            include "arm64-v8a", "armeabi-v7a"
+            universalApk true
+        }
+    }
     // The same app for F-Droid (APK) and Google Play (App Bundle)
     flavorDimensions = ["store"]
     productFlavors {

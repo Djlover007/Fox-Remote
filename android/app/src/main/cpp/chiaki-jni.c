@@ -145,6 +145,7 @@ typedef struct android_chiaki_session_t
 	jmethodID java_session_event_haptic_intensity_meth;
 	jmethodID java_session_event_trigger_intensity_meth;
 	jmethodID java_session_event_cant_display_meth;
+	jmethodID java_session_event_keyboard_meth;
 	jfieldID java_controller_state_buttons;
 	jfieldID java_controller_state_l2_state;
 	jfieldID java_controller_state_r2_state;
@@ -366,6 +367,21 @@ static void android_chiaki_event_cb(ChiakiEvent *event, void *user)
 			// Applied on the thread that feeds the motion
 			atomic_store(&session->motion_reset, true);
 			break;
+		// Fox Remote: the console's on-screen keyboard, typed on the phone instead
+		case CHIAKI_EVENT_KEYBOARD_OPEN:
+		case CHIAKI_EVENT_KEYBOARD_TEXT_CHANGE:
+		case CHIAKI_EVENT_KEYBOARD_REMOTE_CLOSE:
+		{
+			jint kind = event->type == CHIAKI_EVENT_KEYBOARD_OPEN ? 0
+				: (event->type == CHIAKI_EVENT_KEYBOARD_TEXT_CHANGE ? 1 : 2);
+			const char *text = event->keyboard.text_str;
+			jbyteArray text_java = text ? jnibytearray_create(env, (const uint8_t *)text, strlen(text)) : NULL;
+			CHIAKI_LOGI(session->log, "Keyboard event %d, %zu bytes of text", (int)kind, text ? strlen(text) : (size_t)0);
+			E->CallVoidMethod(env, session->java_session, session->java_session_event_keyboard_meth, kind, text_java);
+			if(text_java)
+				E->DeleteLocalRef(env, text_java);
+			break;
+		}
 		default:
 			break;
 	}
@@ -425,12 +441,15 @@ JNIEXPORT void JNICALL JNI_FCN(sessionCreate)(JNIEnv *env, jobject obj, jobject 
 	jbyteArray regist_key_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "registKey", "[B"));
 	jbyteArray morning_array = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "morning", "[B"));
 	jboolean enable_dualsense = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableDualSense", "Z"));
+	jboolean enable_keyboard = E->GetBooleanField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "enableKeyboard", "Z"));
 	jobject connect_video_profile_obj = E->GetObjectField(env, connect_info_obj, E->GetFieldID(env, connect_info_class, "videoProfile", "L"BASE_PACKAGE"/ConnectVideoProfile;"));
 	jclass connect_video_profile_class = E->GetObjectClass(env, connect_video_profile_obj);
 
 	ChiakiConnectInfo connect_info = { 0 };
 	connect_info.ps5 = ps5;
 	connect_info.enable_dualsense = enable_dualsense;
+	// Fox Remote: the console asks the phone for text instead of showing its own keyboard
+	connect_info.enable_keyboard = enable_keyboard;
 
 	if(!log)
 	{
@@ -552,6 +571,7 @@ JNIEXPORT void JNICALL JNI_FCN(sessionCreate)(JNIEnv *env, jobject obj, jobject 
 	session->java_session_event_haptic_intensity_meth = E->GetMethodID(env, session->java_session_class, "eventHapticIntensity", "(I)V");
 	session->java_session_event_trigger_intensity_meth = E->GetMethodID(env, session->java_session_class, "eventTriggerIntensity", "(I)V");
 	session->java_session_event_cant_display_meth = E->GetMethodID(env, session->java_session_class, "eventCantDisplay", "(Z)V");
+	session->java_session_event_keyboard_meth = E->GetMethodID(env, session->java_session_class, "eventKeyboard", "(I[B)V");
 
 	chiaki_orientation_tracker_init(&session->orient_tracker);
 	chiaki_accel_new_zero_set_inactive(&session->accel_zero, false);
@@ -738,6 +758,35 @@ JNIEXPORT void JNICALL JNI_FCN(sessionSetLoginPin)(JNIEnv *env, jobject obj, jlo
 	const char *pin = E->GetStringUTFChars(env, pin_java, NULL);
 	chiaki_session_set_login_pin(&session->session, (const uint8_t *)pin, strlen(pin));
 	E->ReleaseStringUTFChars(env, pin_java, pin);
+}
+
+/** Fox Remote: the text of the console's keyboard, as UTF-8 */
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardSetText)(JNIEnv *env, jobject obj, jlong ptr, jbyteArray text_array)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	jsize len = E->GetArrayLength(env, text_array);
+	char *text = malloc((size_t)len + 1);
+	if(!text)
+		return CHIAKI_ERR_MEMORY;
+	E->GetByteArrayRegion(env, text_array, 0, len, (jbyte *)text);
+	text[len] = '\0';
+	ChiakiErrorCode err = chiaki_session_keyboard_set_text(&session->session, text);
+	free(text);
+	return err;
+}
+
+/** Fox Remote: closes the console's keyboard and keeps the text */
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardAccept)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return chiaki_session_keyboard_accept(&session->session);
+}
+
+/** Fox Remote: closes the console's keyboard without the text */
+JNIEXPORT jint JNICALL JNI_FCN(sessionKeyboardReject)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	return chiaki_session_keyboard_reject(&session->session);
 }
 
 JNIEXPORT jint JNICALL JNI_FCN(sessionGotoBed)(JNIEnv *env, jobject obj, jlong ptr)

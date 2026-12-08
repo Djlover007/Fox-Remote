@@ -374,7 +374,8 @@ class MainActivity : AppCompatActivity()
 			startStream(host, ConnectInfo(host.isPS5, host.host, registeredHost?.rpRegistKey ?: ByteArray(SESSION_KEY_SIZE),
 				registeredHost?.rpKey ?: ByteArray(SESSION_KEY_SIZE),
 				preferences.videoProfile(registeredHost?.serverMac, host.isPS5, away = true),
-				enableDualSense = host.isPS5 && preferences.dualSenseEnabled, psnConsoleUid = host.consoleUid))
+				enableDualSense = host.isPS5 && preferences.dualSenseEnabled, psnConsoleUid = host.consoleUid,
+				enableKeyboard = preferences.phoneKeyboard))
 		}
 		else if(registeredHost != null)
 		{
@@ -382,7 +383,8 @@ class MainActivity : AppCompatActivity()
 				val preferences = Preferences(this)
 				startStream(host, ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey,
 					preferences.videoProfile(registeredHost.serverMac, host.isPS5, away = false),
-					enableDualSense = host.isPS5 && preferences.dualSenseEnabled))
+					enableDualSense = host.isPS5 && preferences.dualSenseEnabled,
+					enableKeyboard = preferences.phoneKeyboard))
 			}
 
 			if(host is DiscoveredDisplayHost && host.discoveredHost.state == DiscoveryHost.State.STANDBY)

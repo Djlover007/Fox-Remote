@@ -22,6 +22,8 @@
         <intent>
             <action android:name="android.support.customtabs.action.CustomTabsService" />
         </intent>
+        <!-- Fox Remote: damit der Knopf „Fox PS5 öffnen“ die App finden darf -->
+        <package android:name="de.foxps5.app" />
     </queries>
 
     <application

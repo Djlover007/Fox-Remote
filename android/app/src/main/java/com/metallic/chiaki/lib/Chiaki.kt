@@ -73,7 +73,9 @@ data class ConnectInfo(
 	/** Makes the console send adaptive trigger effects and haptics for a DualSense */
 	val enableDualSense: Boolean = false,
 	/** Connects through PSN to the console with this id instead of to host, see [HolepunchDevice.uid] */
-	val psnConsoleUid: ByteArray? = null
+	val psnConsoleUid: ByteArray? = null,
+	/** Fox Remote: the console asks for text on the phone instead of showing its own keyboard, see [KeyboardEvent] */
+	val enableKeyboard: Boolean = false
 ): Parcelable
 
 private class ChiakiNative
@@ -102,6 +104,9 @@ private class ChiakiNative
 		@JvmStatic external fun sessionSetHapticsDevice(ptr: Long, deviceId: Int)
 		@JvmStatic external fun sessionSetLoginPin(ptr: Long, pin: String)
 		@JvmStatic external fun sessionGotoBed(ptr: Long): Int
+		@JvmStatic external fun sessionKeyboardSetText(ptr: Long, text: ByteArray): Int
+		@JvmStatic external fun sessionKeyboardAccept(ptr: Long): Int
+		@JvmStatic external fun sessionKeyboardReject(ptr: Long): Int
 		@JvmStatic external fun sessionGetStats(ptr: Long, stats: FloatArray)
 		@JvmStatic external fun sessionLogInfo(ptr: Long, text: String)
 		@JvmStatic external fun holepunchListDevices(result: CreateResult, token: String, ps5: Boolean): Array<HolepunchDevice>?
@@ -374,6 +379,20 @@ data class CantDisplayEvent(val cantDisplay: Boolean): Event()
 data class LedColorEvent(val red: Int, val green: Int, val blue: Int): Event()
 data class HapticIntensityEvent(val intensity: DualSenseIntensity): Event()
 data class TriggerIntensityEvent(val intensity: DualSenseIntensity): Event()
+/**
+ * Fox Remote: the console's on-screen keyboard. [OPEN] comes with the text already in the field,
+ * [TEXT] whenever the console changed it (also in answer to [Session.keyboardSetText]),
+ * [CLOSE] when the console closed the keyboard itself.
+ */
+data class KeyboardEvent(val kind: Int, val text: String): Event()
+{
+	companion object
+	{
+		const val OPEN = 0
+		const val TEXT = 1
+		const val CLOSE = 2
+	}
+}
 
 /** The console's vibration and trigger effect intensity settings */
 enum class DualSenseIntensity(val value: Int)
@@ -598,6 +617,11 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean,
 		event(TriggerIntensityEvent(DualSenseIntensity.fromValue(value)))
 	}
 
+	private fun eventKeyboard(kind: Int, text: ByteArray?)
+	{
+		event(KeyboardEvent(kind, text?.toString(Charsets.UTF_8) ?: ""))
+	}
+
 	fun setSurface(surface: Surface?)
 	{
 		withNative { ChiakiNative.sessionSetSurface(it, surface) }
@@ -611,6 +635,24 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean,
 	fun setLoginPin(pin: String)
 	{
 		withNative { ChiakiNative.sessionSetLoginPin(it, pin) }
+	}
+
+	/** Fox Remote: replaces the text in the console's keyboard */
+	fun keyboardSetText(text: String)
+	{
+		withNative { ChiakiNative.sessionKeyboardSetText(it, text.toByteArray(Charsets.UTF_8)) }
+	}
+
+	/** Fox Remote: closes the console's keyboard, keeping the text */
+	fun keyboardAccept()
+	{
+		withNative { ChiakiNative.sessionKeyboardAccept(it) }
+	}
+
+	/** Fox Remote: closes the console's keyboard, dropping the text */
+	fun keyboardReject()
+	{
+		withNative { ChiakiNative.sessionKeyboardReject(it) }
 	}
 
 	/** Puts the console in rest mode, once connected */

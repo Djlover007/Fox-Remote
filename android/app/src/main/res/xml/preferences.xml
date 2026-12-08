@@ -80,11 +80,40 @@
             app:isPreferenceVisible="false"
             app:icon="@drawable/ic_gamepad" />
 
+        <!-- Fox Remote: Text vom Handy tippen -->
+        <SwitchPreference
+            app:key="fox_phone_keyboard"
+            app:defaultValue="true"
+            app:title="@string/preferences_phone_keyboard_title"
+            app:summary="@string/preferences_phone_keyboard_summary"
+            app:icon="@drawable/ic_keyboard" />
+
         <SwitchPreference
             app:key="preferences_touchscreen_touchpad_enabled"
             app:title="@string/preferences_touchscreen_touchpad_title"
             app:summary="@string/preferences_touchscreen_touchpad_summary"
             app:defaultValue="false"
+            app:icon="@drawable/ic_gamepad" />
+
+        <!-- Fox Remote: Größe und Sichtbarkeit der Bildschirmtasten -->
+        <SeekBarPreference
+            app:key="fox_controls_scale"
+            app:title="@string/preferences_controls_size_title"
+            app:defaultValue="100"
+            app:min="50"
+            android:max="150"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
+            app:icon="@drawable/ic_gamepad" />
+
+        <SeekBarPreference
+            app:key="fox_controls_alpha"
+            app:title="@string/preferences_controls_alpha_title"
+            app:defaultValue="100"
+            app:min="20"
+            android:max="100"
+            app:seekBarIncrement="5"
+            app:showSeekBarValue="true"
             app:icon="@drawable/ic_gamepad" />
 
         <SwitchPreference

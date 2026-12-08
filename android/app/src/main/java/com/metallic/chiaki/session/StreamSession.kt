@@ -56,6 +56,15 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 		private set
 
 	fun stats() = session?.getStats()
+
+	/** Fox Remote: typing for the console's keyboard */
+	fun keyboardSetText(text: String) = session?.keyboardSetText(text)
+
+	fun keyboardClose(accept: Boolean)
+	{
+		session?.let { if(accept) it.keyboardAccept() else it.keyboardReject() }
+		_keyboard.value = null
+	}
 	fun logInfo(text: String) = session?.logInfo(text)
 
 	private val _state = MutableLiveData<StreamState>(StreamStateIdle)
@@ -65,6 +74,9 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 	val rumbleState: LiveData<RumbleEvent> get() = _rumbleState
 	private val _cantDisplay = MutableLiveData(false)
 	val cantDisplay: LiveData<Boolean> get() = _cantDisplay
+	private val _keyboard = MutableLiveData<String?>(null)
+	/** Fox Remote: the text in the console's keyboard while it is open, otherwise null */
+	val keyboard: LiveData<String?> get() = _keyboard
 
 	private val mainHandler = Handler(Looper.getMainLooper())
 	private val psnLock = Any()
@@ -429,6 +441,15 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 			is TriggerEffectsEvent -> if(session === source) dualSenseFeedback?.setTriggerEffects(event.typeLeft, event.typeRight, event.left, event.right)
 			is TriggerIntensityEvent -> if(session === source) dualSenseFeedback?.setTriggerIntensity(event.intensity)
 			is CantDisplayEvent -> postWhileRunning(source) { _cantDisplay.value = event.cantDisplay }
+			is KeyboardEvent -> postWhileRunning(source) {
+				when(event.kind)
+				{
+					KeyboardEvent.OPEN -> _keyboard.value = event.text
+					// While open, the console confirms the text; the phone keeps typing in its own field
+					KeyboardEvent.TEXT -> if(_keyboard.value != null) _keyboard.value = event.text
+					else -> _keyboard.value = null
+				}
+			}
 			is LedColorEvent ->
 			{
 				if(session === source)

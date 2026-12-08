@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fox Remote: Fernbedienungs-Modus, grosse Tasten fuer Menues, Netflix, YouTube (Design by Mr.Fox) -->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/remoteControlRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr"
+    android:clipChildren="false">
+
+    <!-- Steuerkreuz links -->
+    <com.metallic.chiaki.touchcontrols.DPadView
+        android:id="@+id/remoteDpadView"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:padding="12dp"
+        android:layout_marginStart="24dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <!-- Rechts: OK (X), Zurueck (Kreis), Optionen (Dreieck) -->
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remoteCrossButton"
+        android:layout_width="112dp"
+        android:layout_height="112dp"
+        app:drawableIdle="@drawable/control_button_cross"
+        app:drawablePressed="@drawable/control_button_cross_pressed"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginEnd="48dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remoteMoonButton"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        app:drawableIdle="@drawable/control_button_moon"
+        app:drawablePressed="@drawable/control_button_moon_pressed"
+        app:layout_constraintEnd_toStartOf="@id/remoteCrossButton"
+        app:layout_constraintBottom_toBottomOf="@id/remoteCrossButton" />
+
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remotePyramidButton"
+        android:layout_width="88dp"
+        android:layout_height="88dp"
+        app:drawableIdle="@drawable/control_button_pyramid"
+        app:drawablePressed="@drawable/control_button_pyramid_pressed"
+        app:layout_constraintEnd_toEndOf="@id/remoteCrossButton"
+        app:layout_constraintStart_toStartOf="@id/remoteCrossButton"
+        app:layout_constraintBottom_toTopOf="@id/remoteCrossButton" />
+
+    <!-- Oben: L1 und R1, z. B. zum Blaettern zwischen Reitern -->
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remoteL1Button"
+        android:layout_width="96dp"
+        android:layout_height="64dp"
+        android:padding="4dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="16dp"
+        app:drawableIdle="@drawable/control_button_l1"
+        app:drawablePressed="@drawable/control_button_l1_pressed"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remoteR1Button"
+        android:layout_width="96dp"
+        android:layout_height="64dp"
+        android:padding="4dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="16dp"
+        app:drawableIdle="@drawable/control_button_r1"
+        app:drawablePressed="@drawable/control_button_r1_pressed"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Unten Mitte: PS und Options -->
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remotePsButton"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:padding="8dp"
+        android:layout_marginBottom="20dp"
+        android:layout_marginEnd="16dp"
+        app:drawableIdle="@drawable/control_button_home"
+        app:drawablePressed="@drawable/control_button_home_pressed"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/remoteOptionsButton"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+    <com.metallic.chiaki.touchcontrols.ButtonView
+        android:id="@+id/remoteOptionsButton"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:padding="8dp"
+        android:layout_marginBottom="20dp"
+        android:layout_marginStart="16dp"
+        app:drawableIdle="@drawable/control_button_options"
+        app:drawablePressed="@drawable/control_button_options_pressed"
+        app:layout_constraintStart_toEndOf="@id/remotePsButton"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

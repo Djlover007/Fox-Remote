@@ -140,6 +140,16 @@
                     android:text="@string/jb_console_info"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <!-- Fox Remote: Sprung zu Fox PS5 (Dateien per FTP, Payloads senden) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/foxPs5Button"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/jb_open_fox_ps5"
+                    app:icon="@drawable/ic_host" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

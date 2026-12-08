@@ -55,14 +55,22 @@ jobs:
           git log $range --no-merges --format='%s' | sed 's/^/- /' > notes.md || true
           [ -s notes.md ] || echo "- Kleine Verbesserungen und Fehlerbehebungen" > notes.md
           cat notes.md
-      - name: APK umbenennen
+      - name: APKs umbenennen
         run: |
           ls -R android/app/build/outputs/apk
-          cp "$(find android/app/build/outputs/apk -name '*.apk' | head -1)" FoxRemote.apk
-      - name: APK veröffentlichen
+          find android/app/build/outputs/apk -name '*universal*.apk' -exec cp {} FoxRemote.apk \;
+          find android/app/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} FoxRemote-arm64.apk \;
+          find android/app/build/outputs/apk -name '*armeabi-v7a*.apk' -exec cp {} FoxRemote-arm32.apk \;
+          # Falls kein Universal-APK gebaut wurde, irgendeine als FoxRemote.apk nehmen
+          [ -f FoxRemote.apk ] || cp "$(find android/app/build/outputs/apk -name '*.apk' | head -1)" FoxRemote.apk
+          ls -la FoxRemote*.apk
+      - name: APKs veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Fox Remote ${{ github.run_number }}
           body_path: notes.md
-          files: FoxRemote.apk
+          files: |
+            FoxRemote.apk
+            FoxRemote-arm64.apk
+            FoxRemote-arm32.apk

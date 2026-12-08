@@ -5,6 +5,7 @@ package com.metallic.chiaki.jailbreak
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -37,6 +38,8 @@ class JailbreakActivity: AppCompatActivity()
 
 		private const val PREFS = "fox_jailbreak"
 		private const val REQUEST_REGIST = 1
+		/** Fox Remote: the Fox PS5 app (FTP and payloads) */
+		private const val FOX_PS5_PACKAGE = "de.foxps5.app"
 		/** So lange wartet Fox Remote auf Code und Konto-ID von rp-get-pin */
 		private const val PIN_WAIT_MS = 25000L
 		/** rp-get-pin wartet 120 s auf das Koppeln, danach kommt sein Ergebnis */
@@ -95,6 +98,24 @@ class JailbreakActivity: AppCompatActivity()
 		binding.linkDevButton.setOnClickListener { startHomebrew(Payloads.LINKDEV, "LinkDev", R.string.jb_linkdev_started_title, R.string.jb_linkdev_started) }
 		binding.pinButton.setOnClickListener { getPinAndPair() }
 		binding.manualButton.setOnClickListener { openManualRegist(null, null) }
+		binding.foxPs5Button.setOnClickListener { openFoxPs5() }
+	}
+
+	/** Fox Remote: opens the Fox PS5 app (FTP and payloads), or its page if it isn't installed */
+	private fun openFoxPs5()
+	{
+		val launch = packageManager.getLaunchIntentForPackage(FOX_PS5_PACKAGE)
+		if(launch != null)
+			startActivity(launch)
+		else
+		{
+			Toast.makeText(this, R.string.jb_fox_ps5_missing, Toast.LENGTH_LONG).show()
+			try
+			{
+				startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/Djlover007/Fox-PS5/releases/latest")))
+			}
+			catch(e: Exception) {}
+		}
 	}
 
 	override fun onDestroy()

@@ -156,6 +156,49 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(upscalingEnabledKey, false)
 		set(value) { sharedPreferences.edit().putBoolean(upscalingEnabledKey, value).apply() }
 
+	/** Fox Remote: text for the console's keyboard is typed on the phone */
+	val phoneKeyboardKey get() = "fox_phone_keyboard"
+	var phoneKeyboard
+		get() = sharedPreferences.getBoolean(phoneKeyboardKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(phoneKeyboardKey, value).apply() }
+
+	/** Fox Remote: whether the big remote-control buttons are shown instead of the full controls */
+	val remoteControlEnabledKey get() = "fox_remote_control"
+	var remoteControlEnabled
+		get() = sharedPreferences.getBoolean(remoteControlEnabledKey, false)
+		set(value) { sharedPreferences.edit().putBoolean(remoteControlEnabledKey, value).apply() }
+
+	/** Fox Remote: size of the on-screen buttons in percent (50–150), 100 = normal */
+	val controlsScaleKey get() = "fox_controls_scale"
+	var controlsScalePercent
+		get() = sharedPreferences.getInt(controlsScaleKey, 100).coerceIn(50, 150)
+		set(value) { sharedPreferences.edit().putInt(controlsScaleKey, value).apply() }
+	val controlsScale get() = controlsScalePercent / 100f
+
+	/** Fox Remote: how solid the on-screen buttons look in percent (20–100), 100 = fully visible */
+	val controlsAlphaKey get() = "fox_controls_alpha"
+	var controlsAlphaPercent
+		get() = sharedPreferences.getInt(controlsAlphaKey, 100).coerceIn(20, 100)
+		set(value) { sharedPreferences.edit().putInt(controlsAlphaKey, value).apply() }
+	val controlsAlpha get() = controlsAlphaPercent / 100f
+
+	/** Fox Remote: how far a control was moved from its place, in pixels, kept per control */
+	fun controlOffset(id: String): Pair<Float, Float> =
+		Pair(sharedPreferences.getFloat("fox_ctrl_${id}_x", 0f), sharedPreferences.getFloat("fox_ctrl_${id}_y", 0f))
+	fun setControlOffset(id: String, x: Float, y: Float) =
+		sharedPreferences.edit().putFloat("fox_ctrl_${id}_x", x).putFloat("fox_ctrl_${id}_y", y).apply()
+
+	/** Fox Remote: puts the controls back to their normal places, size and look */
+	fun resetControlsLayout()
+	{
+		sharedPreferences.edit().apply {
+			for(key in sharedPreferences.all.keys.filter { it.startsWith("fox_ctrl_") })
+				remove(key)
+			remove(controlsScaleKey)
+			remove(controlsAlphaKey)
+		}.apply()
+	}
+
 	val touchscreenTouchpadEnabledKey get() = "preferences_touchscreen_touchpad_enabled"
 	var touchscreenTouchpadEnabled
 		get() = sharedPreferences.getBoolean(touchscreenTouchpadEnabledKey, false)

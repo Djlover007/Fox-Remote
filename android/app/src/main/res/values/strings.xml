@@ -457,4 +457,22 @@
     <string name="jb_regist_link">Jailbroken PS5? Get the code without PSN</string>
     <string name="jb_sheet_title">PS5 without PSN (jailbreak)</string>
     <string name="jb_sheet_summary">Activate the account offline and pair with payloads</string>
+    <!-- Fox Remote: type text on the phone -->
+    <string name="preferences_phone_keyboard_title">Type text on the phone</string>
+    <string name="preferences_phone_keyboard_summary">When the PS5 asks for text, type it on the phone instead of its on-screen keyboard</string>
+    <string name="stream_keyboard_title">Type on the console</string>
+    <string name="stream_keyboard_hint">Text for the console</string>
+    <string name="stream_keyboard_send">Done</string>
+    <!-- Fox Remote: remote-control mode -->
+    <string name="stream_remote_on">Remote control</string>
+    <string name="stream_remote_off">Hide remote control</string>
+    <!-- Fox Remote: customize on-screen controls -->
+    <string name="controls_edit_hint">Drag the buttons where you want them</string>
+    <string name="stream_edit_controls">Customize buttons</string>
+    <string name="stream_edit_controls_done">Done customizing</string>
+    <string name="stream_edit_controls_reset">Reset buttons</string>
+    <string name="preferences_controls_size_title">Button size</string>
+    <string name="preferences_controls_alpha_title">Button visibility</string>
+    <string name="jb_open_fox_ps5">Open Fox PS5 (files &amp; payloads)</string>
+    <string name="jb_fox_ps5_missing">Fox PS5 isn't installed. Opening its download page…</string>
 </resources>
