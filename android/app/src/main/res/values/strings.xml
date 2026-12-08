@@ -495,4 +495,5 @@
     <string name="vpn_notes">Your home internet needs enough upload: around 10 Mbit/s for 720p, 15–20 for 1080p. Choose the quality „Smooth“ when away. On mobile data, an hour uses roughly 3–6 GB. The PS5 never has to sign in to PSN for this, which suits a jailbroken console.</string>
     <string name="vpn_app_missing">App not installed, opening the Play Store…</string>
     <string name="vpn_sheet_summary">Play your PS5 from anywhere without PSN</string>
+    <string name="vpn_play_button">Play with VPN</string>
 </resources>

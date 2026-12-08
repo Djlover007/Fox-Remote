@@ -97,6 +97,10 @@ class MainActivity : AppCompatActivity()
 		binding.emptyDiscoverButton.setOnClickListener { viewModel.discoveryManager.active = true }
 		binding.emptyInternetPlayButton.setOnClickListener { startActivity(SettingsActivity.internetPlayIntent(this)) }
 		binding.emptyHelpButton.setOnClickListener { ConnectionHelp.showConsoleNotFound(this) }
+		binding.emptyVpnButton.setOnClickListener {
+			val ps5Hosts = viewModel.displayHosts.value.orEmpty().filter { it.isPS5 && it.host.isNotEmpty() }.map { it.host }
+			startActivity(com.metallic.chiaki.vpn.VpnGuideActivity.intent(this, ps5Hosts))
+		}
 
 		viewModel = ViewModelProvider(this, viewModelFactory {
 			MainViewModel(getDatabase(this), Preferences(this), PsnAccount(this), getString(R.string.display_host_main_ps4),

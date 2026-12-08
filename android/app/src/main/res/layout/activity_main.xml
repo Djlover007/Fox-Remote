@@ -113,6 +113,15 @@
             android:visibility="gone"
             app:icon="@drawable/ic_web" />
 
+        <!-- Fox Remote: unterwegs per VPN, ohne PSN -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/emptyVpnButton"
+            style="@style/Widget.Material3.Button.TextButton.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/vpn_play_button"
+            app:icon="@drawable/ic_vpn" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/emptyHelpButton"
             style="@style/Widget.Material3.Button.TextButton"

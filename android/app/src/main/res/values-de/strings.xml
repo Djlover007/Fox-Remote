@@ -446,4 +446,5 @@
     <string name="vpn_notes">Dein Internet zu Hause braucht genug Upload: etwa 10 Mbit/s für 720p, 15–20 für 1080p. Unterwegs am besten die Qualität „Flüssig“ wählen. Im Mobilfunk braucht eine Stunde grob 3–6 GB. Die PS5 muss dafür nie ins PSN, das passt gut zu einer gejailbreakten Konsole.</string>
     <string name="vpn_app_missing">App nicht installiert, öffne den Play Store…</string>
     <string name="vpn_sheet_summary">Deine PS5 von überall spielen, ohne PSN</string>
+    <string name="vpn_play_button">Mit VPN spielen</string>
 </resources>
