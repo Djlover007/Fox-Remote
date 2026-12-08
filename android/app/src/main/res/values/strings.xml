@@ -475,4 +475,24 @@
     <string name="preferences_controls_alpha_title">Button visibility</string>
     <string name="jb_open_fox_ps5">Open Fox PS5 (files &amp; payloads)</string>
     <string name="jb_fox_ps5_missing">Fox PS5 isn\'t installed. Opening its download page…</string>
+    <!-- Fox Remote: play away from home via VPN -->
+    <string name="vpn_title">Away via VPN</string>
+    <string name="vpn_subtitle">Play your PS5 from anywhere without PSN: the phone connects to your home network, as if you were at home.</string>
+    <string name="vpn_step_setup">Set up a VPN at home</string>
+    <string name="vpn_fritzbox_title">With a FRITZ!Box</string>
+    <string name="vpn_fritzbox">Most FRITZ!Boxes have WireGuard built in: Internet › Permit Access › VPN (WireGuard) › Add connection › „Connect a single device“. Then scan the QR code with the WireGuard app on this phone.</string>
+    <string name="vpn_open_wireguard">Open WireGuard</string>
+    <string name="vpn_other_title">Other routers</string>
+    <string name="vpn_other">Tailscale is easy to set up, but needs a device at home that is always on (e.g. an old PC or a Raspberry Pi) and shares your home network as a „subnet router“.</string>
+    <string name="vpn_open_tailscale">Open Tailscale</string>
+    <string name="vpn_step_console">Add the PS5 with its home IP</string>
+    <string name="vpn_console_info">The search doesn\'t work through a VPN, so Fox Remote needs the PS5\'s address at home. You find it on the PS5 under Settings › Network › Connection Status. Best give the PS5 a fixed IP in the router, so it doesn\'t change.</string>
+    <string name="vpn_hint_host">Home IP of the PS5 (e.g. 192.168.178.20)</string>
+    <string name="vpn_add_console">Add as console</string>
+    <string name="vpn_pick_registered">Pick your paired PS5 under „Registered console“ and save</string>
+    <string name="vpn_step_play">Play away from home</string>
+    <string name="vpn_play">Turn on the VPN in the WireGuard or Tailscale app, open Fox Remote and tap the console you added. Waking it from rest mode usually works too.</string>
+    <string name="vpn_notes">Your home internet needs enough upload: around 10 Mbit/s for 720p, 15–20 for 1080p. Choose the quality „Smooth“ when away. On mobile data, an hour uses roughly 3–6 GB. The PS5 never has to sign in to PSN for this, which suits a jailbroken console.</string>
+    <string name="vpn_app_missing">App not installed, opening the Play Store…</string>
+    <string name="vpn_sheet_summary">Play your PS5 from anywhere without PSN</string>
 </resources>

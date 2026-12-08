@@ -34,6 +34,13 @@
             app:summary="@string/preferences_home_screen_summary"
             app:icon="@drawable/ic_console_simple" />
 
+        <!-- Fox Remote: unterwegs per VPN -->
+        <Preference
+            app:key="vpn_guide"
+            app:title="@string/vpn_title"
+            app:summary="@string/vpn_sheet_summary"
+            app:icon="@drawable/ic_vpn" />
+
         <!-- Fox Remote: Payloads fuer gejailbreakte PS5 -->
         <Preference
             app:key="jailbreak"

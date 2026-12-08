@@ -220,6 +220,13 @@ class MainActivity : AppCompatActivity()
 			dialog.dismiss()
 			addManualConsole()
 		}
+		sheet.vpnItem.setOnClickListener {
+			dialog.dismiss()
+			val ps5Hosts = viewModel.displayHosts.value.orEmpty()
+				.filter { it.isPS5 && it.host.isNotEmpty() }
+				.map { it.host }
+			startActivity(com.metallic.chiaki.vpn.VpnGuideActivity.intent(this, ps5Hosts))
+		}
 		sheet.jailbreakItem.setOnClickListener {
 			dialog.dismiss()
 			// Die PS5, die gerade im Netzwerk gefunden werden, als Auswahl

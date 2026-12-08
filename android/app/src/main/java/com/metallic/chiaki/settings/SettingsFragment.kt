@@ -207,6 +207,8 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 			it.intent = Intent(Intent.ACTION_VIEW, Uri.parse(supportUrl))
 		}
 		preferenceScreen.findPreference<Preference>("about_feedback")?.setOnPreferenceClickListener { sendFeedback(); true }
+		preferenceScreen.findPreference<Preference>("vpn_guide")?.setOnPreferenceClickListener {
+			startActivity(com.metallic.chiaki.vpn.VpnGuideActivity.intent(requireContext())); true }
 		preferenceScreen.findPreference<Preference>("jailbreak")?.setOnPreferenceClickListener {
 			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(requireContext(), null)); true }
 		preferenceScreen.findPreference<Preference>("about_update")?.setOnPreferenceClickListener {

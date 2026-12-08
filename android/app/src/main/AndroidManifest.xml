@@ -24,6 +24,9 @@
         </intent>
         <!-- Fox Remote: damit der Knopf „Fox PS5 öffnen“ die App finden darf -->
         <package android:name="de.foxps5.app" />
+        <!-- Fox Remote: VPN-Apps fuer unterwegs -->
+        <package android:name="com.wireguard.android" />
+        <package android:name="com.tailscale.ipn" />
     </queries>
 
     <application
@@ -99,6 +102,13 @@
 
         <activity
             android:name=".regist.RegistActivity"
+            android:theme="@style/MageTheme"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:windowSoftInputMode="adjustResize"/>
+
+        <!-- Fox Remote: unterwegs per VPN -->
+        <activity
+            android:name=".vpn.VpnGuideActivity"
             android:theme="@style/MageTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:windowSoftInputMode="adjustResize"/>

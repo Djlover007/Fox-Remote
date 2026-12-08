@@ -27,6 +27,8 @@ class EditManualConsoleActivity: AppCompatActivity(), RevealActivity
 	companion object
 	{
 		const val EXTRA_MANUAL_HOST_ID = "manual_host_id"
+		/** Fox Remote: String, address to fill in for a new console (e.g. the home IP for VPN) */
+		const val EXTRA_HOST = "manual_host_address"
 	}
 
 	private lateinit var viewModel: EditManualConsoleViewModel
@@ -76,6 +78,9 @@ class EditManualConsoleActivity: AppCompatActivity(), RevealActivity
 				}
 			}
 		})
+
+		if(savedInstanceState == null && !intent.hasExtra(EXTRA_MANUAL_HOST_ID))
+			intent.getStringExtra(EXTRA_HOST)?.let { binding.hostEditText.setText(it) }
 
 		binding.saveButton.setOnClickListener { saveHost() }
 	}

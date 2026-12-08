@@ -426,4 +426,24 @@
     <string name="preferences_controls_alpha_title">Tasten-Sichtbarkeit</string>
     <string name="jb_open_fox_ps5">Fox PS5 öffnen (Dateien &amp; Payloads)</string>
     <string name="jb_fox_ps5_missing">Fox PS5 ist nicht installiert. Öffne die Download-Seite…</string>
+    <!-- Fox Remote: unterwegs per VPN -->
+    <string name="vpn_title">Unterwegs per VPN</string>
+    <string name="vpn_subtitle">Spiel deine PS5 von überall ohne PSN: Das Handy verbindet sich mit deinem Heimnetz, als wärst du zu Hause.</string>
+    <string name="vpn_step_setup">VPN zu Hause einrichten</string>
+    <string name="vpn_fritzbox_title">Mit einer FRITZ!Box</string>
+    <string name="vpn_fritzbox">Die meisten FRITZ!Boxen haben WireGuard eingebaut: Internet › Freigaben › VPN (WireGuard) › Verbindung hinzufügen › „Einzelnes Gerät verbinden“. Den QR-Code dann mit der WireGuard-App auf diesem Handy scannen.</string>
+    <string name="vpn_open_wireguard">WireGuard öffnen</string>
+    <string name="vpn_other_title">Andere Router</string>
+    <string name="vpn_other">Tailscale ist einfach eingerichtet, braucht aber zu Hause ein Gerät, das immer läuft (z. B. ein alter PC oder ein Raspberry Pi) und dein Heimnetz als „Subnet Router“ freigibt.</string>
+    <string name="vpn_open_tailscale">Tailscale öffnen</string>
+    <string name="vpn_step_console">PS5 mit Heim-IP anlegen</string>
+    <string name="vpn_console_info">Die Suche klappt über VPN nicht, deshalb braucht Fox Remote die Adresse der PS5 zu Hause. Die steht auf der PS5 unter Einstellungen › Netzwerk › Verbindungsstatus. Gib der PS5 am besten im Router eine feste IP, damit sie sich nicht ändert.</string>
+    <string name="vpn_hint_host">Heim-IP der PS5 (z. B. 192.168.178.20)</string>
+    <string name="vpn_add_console">Als Konsole anlegen</string>
+    <string name="vpn_pick_registered">Wähle unter „Gekoppelte Konsole“ deine PS5 und speichere</string>
+    <string name="vpn_step_play">Unterwegs spielen</string>
+    <string name="vpn_play">VPN in der WireGuard- oder Tailscale-App einschalten, Fox Remote öffnen und die angelegte Konsole antippen. Aufwecken aus dem Ruhemodus klappt meist auch.</string>
+    <string name="vpn_notes">Dein Internet zu Hause braucht genug Upload: etwa 10 Mbit/s für 720p, 15–20 für 1080p. Unterwegs am besten die Qualität „Flüssig“ wählen. Im Mobilfunk braucht eine Stunde grob 3–6 GB. Die PS5 muss dafür nie ins PSN, das passt gut zu einer gejailbreakten Konsole.</string>
+    <string name="vpn_app_missing">App nicht installiert, öffne den Play Store…</string>
+    <string name="vpn_sheet_summary">Deine PS5 von überall spielen, ohne PSN</string>
 </resources>
