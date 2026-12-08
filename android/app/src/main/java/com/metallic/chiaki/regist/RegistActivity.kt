@@ -34,6 +34,8 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		const val EXTRA_TARGET = "regist_target"
 		/** String: name of an already registered console that is registered again, replacing its registration */
 		const val EXTRA_REGISTER_AGAIN_NAME = "regist_again_name"
+		/** Fox Remote: String, the PIN to fill in, e.g. from the rp-get-pin payload */
+		const val EXTRA_PIN = "regist_pin"
 
 		private const val PIN_LENGTH = 8
 
@@ -85,6 +87,17 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 
 		binding.hostEditText.setText(intent.getStringExtra(EXTRA_HOST) ?: "255.255.255.255")
 		binding.broadcastCheckBox.isChecked = intent.getBooleanExtra(EXTRA_BROADCAST, true)
+
+		// Fox Remote: Konto-ID und Code, z. B. von den Payloads fuer gejailbreakte PS5
+		if(savedInstanceState == null)
+		{
+			intent.getStringExtra(EXTRA_PSN_ACCOUNT_ID)?.let { binding.psnIdEditText.setText(it) }
+			intent.getStringExtra(EXTRA_PIN)?.let { binding.pinEditText.setText(it.filter(Char::isDigit)) }
+		}
+		binding.jailbreakButton.setOnClickListener {
+			val host = binding.hostEditText.text.toString().trim().takeIf { !binding.broadcastCheckBox.isChecked }
+			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(this, host))
+		}
 
 		binding.registButton.setOnClickListener { doRegist() }
 		binding.psnSignInButton.setOnClickListener { signInForAccountId() }

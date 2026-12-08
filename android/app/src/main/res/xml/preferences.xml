@@ -34,6 +34,13 @@
             app:summary="@string/preferences_home_screen_summary"
             app:icon="@drawable/ic_console_simple" />
 
+        <!-- Fox Remote: Payloads fuer gejailbreakte PS5 -->
+        <Preference
+            app:key="jailbreak"
+            app:title="@string/jb_sheet_title"
+            app:summary="@string/jb_sheet_summary"
+            app:icon="@drawable/ic_lock_open" />
+
         <Preference
             app:key="controllers"
             app:title="@string/preferences_controllers_title"

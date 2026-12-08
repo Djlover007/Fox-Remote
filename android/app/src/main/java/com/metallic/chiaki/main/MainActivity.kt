@@ -220,6 +220,14 @@ class MainActivity : AppCompatActivity()
 			dialog.dismiss()
 			addManualConsole()
 		}
+		sheet.jailbreakItem.setOnClickListener {
+			dialog.dismiss()
+			// Die PS5, die gerade im Netzwerk gefunden werden, als Auswahl
+			val ps5Hosts = viewModel.displayHosts.value.orEmpty()
+				.filter { it.isPS5 && it.host.isNotEmpty() }
+				.map { it.host }
+			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(this, ps5Hosts.firstOrNull(), ps5Hosts))
+		}
 		dialog.setContentView(sheet.root)
 		dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
 		dialog.behavior.skipCollapsed = true

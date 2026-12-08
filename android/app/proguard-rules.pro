@@ -89,3 +89,7 @@
     <init>(...);
     <fields>;
 }
+
+# Fox Remote: FTP-Bibliothek (Apache Commons Net)
+-dontwarn org.apache.commons.net.**
+-keep class org.apache.commons.net.ftp.** { *; }

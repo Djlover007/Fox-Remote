@@ -314,6 +314,16 @@
                         android:inputType="number"
                         android:maxLength="8" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Fox Remote: Code und Konto-ID per Payload, ohne PSN -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/jailbreakButton"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/jb_regist_link"
+                    app:icon="@drawable/ic_lock_open" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

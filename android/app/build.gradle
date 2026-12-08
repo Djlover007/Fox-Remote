@@ -171,4 +171,6 @@ dependencies {
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-reactive:1.7.3"
     implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.7.0"
     implementation "androidx.lifecycle:lifecycle-reactivestreams-ktx:2.7.0"
+    // Fox Remote: FTP zum Uebertragen von OffAct/LinkDev auf die gejailbreakte PS5
+    implementation 'commons-net:commons-net:3.6'
 }

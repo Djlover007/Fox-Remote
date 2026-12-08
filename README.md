@@ -21,6 +21,15 @@ PS5-Bildschirm aufs Handy holen und die Konsole vom Handy aus steuern (Remote Pl
 
 Neueste APK: [Releases](https://github.com/Djlover007/Fox-Remote/releases/latest)
 
+## Gejailbreakte PS5 ohne PSN
+
+Im Menü „Konsole hinzufügen“ › **PS5 ohne PSN (Jailbreak)**:
+
+1. **Konto offline aktivieren (einmalig):** Fox Remote startet [websrv](https://github.com/ps5-payload-dev/websrv), überträgt [OffAct](https://github.com/ps5-payload-dev/offact) per FTP nach `/data/homebrew/OffAct` und öffnet es auf dem Fernseher. Dort Konto wählen, vorgeschlagene ID bestätigen, PS5 neu starten.
+2. **Code holen und koppeln:** Fox Remote schickt [rp-get-pin](https://github.com/idlesauce/ps5-remoteplay-get-pin) an den Payload-Loader (Port 9021), liest Code und Konto-ID aus und koppelt sofort. Alternativ zeigt [LinkDev](https://github.com/ps5-payload-dev/linkdev) beides auf dem Fernseher.
+
+Die Payloads werden zur Laufzeit direkt von den GitHub-Releases ihrer Entwickler geladen.
+
 ## Herkunft und Lizenz
 
 Fox Remote basiert auf [Momiji](https://github.com/yazanj082/momiji) von Yazan Jarrar, das auf Chiaki und chiaki-ng aufbaut. Lizenz: AGPL-3.0 (siehe `COPYING` und `LICENSES`). Der Quellcode bleibt deshalb öffentlich. Original-Beschreibung: `README.momiji.md`.
