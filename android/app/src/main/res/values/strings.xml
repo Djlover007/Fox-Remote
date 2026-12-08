@@ -474,5 +474,5 @@
     <string name="preferences_controls_size_title">Button size</string>
     <string name="preferences_controls_alpha_title">Button visibility</string>
     <string name="jb_open_fox_ps5">Open Fox PS5 (files &amp; payloads)</string>
-    <string name="jb_fox_ps5_missing">Fox PS5 isn't installed. Opening its download page…</string>
+    <string name="jb_fox_ps5_missing">Fox PS5 isn\'t installed. Opening its download page…</string>
 </resources>
