@@ -1099,7 +1099,7 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		val input = EditText(this).apply {
 			setText(initialText)
 			setSelection(text.length)
-			inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_FLAG_MULTI_LINE
+			inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
 			setSingleLine(false)
 			hint = getString(R.string.stream_keyboard_hint)
 		}
