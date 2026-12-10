@@ -162,6 +162,12 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(phoneKeyboardKey, true)
 		set(value) { sharedPreferences.edit().putBoolean(phoneKeyboardKey, value).apply() }
 
+	/** Fox Remote: per VPN oder Mobilfunk automatisch die Qualitaet fuer unterwegs nehmen */
+	val autoQualityKey get() = "fox_auto_quality"
+	var autoQuality
+		get() = sharedPreferences.getBoolean(autoQualityKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(autoQualityKey, value).apply() }
+
 	/** Fox Remote: whether the big remote-control buttons are shown instead of the full controls */
 	val remoteControlEnabledKey get() = "fox_remote_control"
 	var remoteControlEnabled

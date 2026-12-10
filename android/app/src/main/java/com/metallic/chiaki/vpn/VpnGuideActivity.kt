@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import com.google.android.material.chip.Chip
 import com.metallic.chiaki.R
+import com.metallic.chiaki.common.FoxNetwork
 import com.metallic.chiaki.common.ext.fitSystemBars
 import com.metallic.chiaki.databinding.ActivityVpnGuideBinding
 import com.metallic.chiaki.manualconsole.EditManualConsoleActivity
@@ -63,6 +64,41 @@ class VpnGuideActivity: AppCompatActivity()
 		binding.wireguardButton.setOnClickListener { openApp(WIREGUARD) }
 		binding.tailscaleButton.setOnClickListener { openApp(TAILSCALE) }
 		binding.addConsoleButton.setOnClickListener { addConsole() }
+		binding.testButton.setOnClickListener { testConnection() }
+	}
+
+	/** Fox Remote: fragt die PS5 unter der eingegebenen IP, ob sie an, im Ruhemodus oder weg ist */
+	private fun testConnection()
+	{
+		val host = binding.hostEditText.text.toString().trim()
+		if(host.isEmpty() || host.contains(' '))
+		{
+			binding.hostTextInputLayout.error = getString(R.string.jb_host_invalid)
+			return
+		}
+		binding.hostTextInputLayout.error = null
+		binding.testButton.isEnabled = false
+		binding.testResultTextView.visibility = android.view.View.VISIBLE
+		binding.testResultTextView.setTextColor(getColor(R.color.md_on_surface_variant))
+		binding.testResultTextView.setText(R.string.vpn_test_running)
+		val vpn = FoxNetwork.isVpn(this)
+		Thread {
+			val result = FoxNetwork.pingConsole(host)
+			runOnUiThread {
+				if(isFinishing)
+					return@runOnUiThread
+				binding.testButton.isEnabled = true
+				val (text, color) = when(result)
+				{
+					FoxNetwork.PingResult.READY -> getString(R.string.vpn_test_ready) to 0xFF4CAF50.toInt()
+					FoxNetwork.PingResult.STANDBY -> getString(R.string.vpn_test_standby) to 0xFFFFB300.toInt()
+					FoxNetwork.PingResult.OFF_OR_UNREACHABLE -> getString(
+						if(vpn) R.string.vpn_test_unreachable_vpn else R.string.vpn_test_unreachable) to 0xFFE57373.toInt()
+				}
+				binding.testResultTextView.text = text
+				binding.testResultTextView.setTextColor(color)
+			}
+		}.start()
 	}
 
 	/** Oeffnet die VPN-App, oder ihre Seite im Play Store, wenn sie nicht installiert ist */

@@ -207,6 +207,8 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			else if(dialogContents == KeyboardDialog)
 				dialog?.dismiss()
 		})
+		if(streamDataStart < 0)
+			streamDataStart = com.metallic.chiaki.common.FoxNetwork.appTrafficBytes()
 		wireRemoteControls()
 		setRemoteControlEnabled(Preferences(this).remoteControlEnabled)
 		adjustStreamViewAspect()
@@ -972,7 +974,7 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		val statsVisible = binding.statsTextView.isVisible
 		val title = controllerBattery()?.let { (percent, charging) ->
 			getString(if(charging) R.string.stream_menu_title_battery_charging else R.string.stream_menu_title_battery, percent)
-		} ?: getString(R.string.stream_menu_title)
+		}?.let { it + streamDataSuffix() } ?: (getString(R.string.stream_menu_title) + streamDataSuffix())
 		// Super resolution can be turned off and on to compare, when this stream uses it
 		val upscalingEnabled = videoRenderer?.takeIf { it.upscalingAvailable }?.upscalingEnabled
 		// Fox Remote: reopen the phone keyboard while the console is asking for text
@@ -980,6 +982,8 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		val items = listOfNotNull<Pair<String, () -> Unit>>(
 			getString(R.string.action_stream_menu_resume) to {},
 			getString(R.string.button_ps) to { pressPsButton() },
+			// Fox Remote: Bildschirmfoto vom Stream in die Galerie
+			getString(R.string.stream_screenshot) to { takeScreenshot() },
 			keyboardText?.let { getString(R.string.stream_keyboard_title) to { showKeyboardDialog(it) } },
 			// Fox Remote: big remote-control buttons for menus and media
 			(if(binding.remoteControl.root.isVisible) getString(R.string.stream_remote_off) else getString(R.string.stream_remote_on)) to {
@@ -1053,6 +1057,84 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			}
 			updateCombinedTouchState()
 		}
+	}
+
+	// Fox Remote: Datenverbrauch seit Beginn dieses Streams
+	private var streamDataStart = -1L
+
+	/** „ · 1,2 GB“ fuer den Titel des Stream-Menues, oder leer, wenn Android das nicht zaehlt */
+	private fun streamDataSuffix(): String
+	{
+		val now = com.metallic.chiaki.common.FoxNetwork.appTrafficBytes()
+		if(now < 0 || streamDataStart < 0)
+			return ""
+		return " · " + getString(R.string.stream_data_used, com.metallic.chiaki.common.FoxNetwork.formatBytes(now - streamDataStart))
+	}
+
+	/** Fox Remote: kopiert das aktuelle Stream-Bild und speichert es unter Bilder/Fox Remote */
+	private fun takeScreenshot()
+	{
+		val view: android.view.SurfaceView = if(binding.debandSurfaceView.isVisible) binding.debandSurfaceView else binding.surfaceView
+		val w = view.width
+		val h = view.height
+		if(w <= 0 || h <= 0 || !view.holder.surface.isValid)
+		{
+			showHint(getString(R.string.stream_screenshot_failed), HINT_SHORT_MS)
+			return
+		}
+		val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+		try
+		{
+			android.view.PixelCopy.request(view, bitmap, { result ->
+				if(result != android.view.PixelCopy.SUCCESS)
+				{
+					showHint(getString(R.string.stream_screenshot_failed), HINT_SHORT_MS)
+					return@request
+				}
+				Thread {
+					val ok = saveScreenshot(bitmap)
+					runOnUiThread {
+						showHint(getString(if(ok) R.string.stream_screenshot_saved else R.string.stream_screenshot_failed), HINT_SHORT_MS)
+					}
+				}.start()
+			}, android.os.Handler(android.os.Looper.getMainLooper()))
+		}
+		catch(e: Exception)
+		{
+			Log.e(TAG, "Screenshot failed", e)
+			showHint(getString(R.string.stream_screenshot_failed), HINT_SHORT_MS)
+		}
+	}
+
+	private fun saveScreenshot(bitmap: android.graphics.Bitmap): Boolean = try
+	{
+		val name = "FoxRemote_" + java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date()) + ".png"
+		if(android.os.Build.VERSION.SDK_INT >= 29)
+		{
+			val values = android.content.ContentValues().apply {
+				put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, name)
+				put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+				put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES + "/Fox Remote")
+				put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+			}
+			val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+			contentResolver.openOutputStream(uri)!!.use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+			values.clear()
+			values.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0)
+			contentResolver.update(uri, values, null, null)
+		}
+		else
+		{
+			// Aeltere Android-Versionen: im App-Ordner unter Bilder, ohne Speicher-Berechtigung
+			val dir = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "Fox Remote").apply { mkdirs() }
+			java.io.FileOutputStream(java.io.File(dir, name)).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+		}
+		true
+	}
+	catch(e: Exception)
+	{
+		Log.e(TAG, "Saving screenshot failed", e)
+		false
 	}
 
 	private fun controlsFragment() =

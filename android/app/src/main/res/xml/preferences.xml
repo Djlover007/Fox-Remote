@@ -87,6 +87,14 @@
             app:isPreferenceVisible="false"
             app:icon="@drawable/ic_gamepad" />
 
+        <!-- Fox Remote: Qualitaet automatisch fuer unterwegs -->
+        <SwitchPreference
+            app:key="fox_auto_quality"
+            app:defaultValue="true"
+            app:title="@string/preferences_auto_quality_title"
+            app:summary="@string/preferences_auto_quality_summary"
+            app:icon="@drawable/ic_vpn" />
+
         <!-- Fox Remote: Text vom Handy tippen -->
         <SwitchPreference
             app:key="fox_phone_keyboard"

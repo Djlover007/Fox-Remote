@@ -47,6 +47,9 @@ import com.metallic.chiaki.shortcut.ConsoleShortcuts
 import com.metallic.chiaki.stream.StreamActivity
 import com.metallic.chiaki.common.ext.fitSystemBars
 
+/** Fox Remote: Startbild nur einmal pro App-Start */
+private var splashShown = false
+
 class MainActivity : AppCompatActivity()
 {
 	companion object
@@ -97,6 +100,11 @@ class MainActivity : AppCompatActivity()
 		binding.emptyDiscoverButton.setOnClickListener { viewModel.discoveryManager.active = true }
 		binding.emptyInternetPlayButton.setOnClickListener { startActivity(SettingsActivity.internetPlayIntent(this)) }
 		binding.emptyHelpButton.setOnClickListener { ConnectionHelp.showConsoleNotFound(this) }
+		if(savedInstanceState == null && !splashShown)
+		{
+			splashShown = true
+			showSplash()
+		}
 		binding.emptyVpnButton.setOnClickListener {
 			val ps5Hosts = viewModel.displayHosts.value.orEmpty().filter { it.isPS5 && it.host.isNotEmpty() }.map { it.host }
 			startActivity(com.metallic.chiaki.vpn.VpnGuideActivity.intent(this, ps5Hosts))
@@ -314,6 +322,45 @@ class MainActivity : AppCompatActivity()
 		item.setIcon(if(active) R.drawable.ic_discover_on else R.drawable.ic_discover_off)
 	}
 
+	/** Fox Remote: kurzes Startbild „Design by Mr.Fox“, nur beim ersten Start der App */
+	private fun showSplash()
+	{
+		val d = resources.displayMetrics.density
+		val root = window.decorView as? android.view.ViewGroup ?: return
+		val splash = android.widget.LinearLayout(this).apply {
+			orientation = android.widget.LinearLayout.VERTICAL
+			gravity = android.view.Gravity.CENTER
+			setBackgroundColor(0xFF0C0C0F.toInt())
+			isClickable = true
+			elevation = 100 * d
+			addView(android.widget.ImageView(context).apply {
+				setImageResource(R.drawable.ic_logo)
+				layoutParams = android.widget.LinearLayout.LayoutParams((112 * d).toInt(), (112 * d).toInt())
+			})
+			addView(android.widget.TextView(context).apply {
+				text = getString(R.string.app_name)
+				textSize = 30f
+				setTypeface(typeface, android.graphics.Typeface.BOLD)
+				setTextColor(0xFFFFFFFF.toInt())
+				setPadding(0, (16 * d).toInt(), 0, 0)
+			})
+			addView(android.widget.TextView(context).apply {
+				val t = android.text.SpannableString("Design by Mr.Fox")
+				t.setSpan(android.text.style.ForegroundColorSpan(0xFFF57C1F.toInt()), 10, t.length, 0)
+				t.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), 10, t.length, 0)
+				text = t
+				textSize = 15f
+				setTextColor(0xFFA0A0AA.toInt())
+				setPadding(0, (8 * d).toInt(), 0, 0)
+			})
+		}
+		root.addView(splash, android.view.ViewGroup.LayoutParams(
+			android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+		splash.postDelayed({
+			splash.animate().alpha(0f).setDuration(350).withEndAction { root.removeView(splash) }.start()
+		}, 1100)
+	}
+
 	override fun onOptionsItemSelected(item: MenuItem): Boolean = when(item.itemId)
 	{
 		R.id.action_discover ->
@@ -327,6 +374,20 @@ class MainActivity : AppCompatActivity()
 			Intent(this, SettingsActivity::class.java).also {
 				startActivity(it)
 			}
+			true
+		}
+
+		R.id.action_vpn ->
+		{
+			val ps5Hosts = viewModel.displayHosts.value.orEmpty().filter { it.isPS5 && it.host.isNotEmpty() }.map { it.host }
+			startActivity(com.metallic.chiaki.vpn.VpnGuideActivity.intent(this, ps5Hosts))
+			true
+		}
+
+		R.id.action_jailbreak ->
+		{
+			val ps5Hosts = viewModel.displayHosts.value.orEmpty().filter { it.isPS5 && it.host.isNotEmpty() }.map { it.host }
+			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(this, ps5Hosts.firstOrNull(), ps5Hosts))
 			true
 		}
 
@@ -393,7 +454,9 @@ class MainActivity : AppCompatActivity()
 			fun connect() {
 				val preferences = Preferences(this)
 				startStream(host, ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey,
-					preferences.videoProfile(registeredHost.serverMac, host.isPS5, away = false),
+					// Fox Remote: per VPN oder Mobilfunk automatisch die Qualitaet fuer unterwegs
+					preferences.videoProfile(registeredHost.serverMac, host.isPS5,
+						away = preferences.autoQuality && com.metallic.chiaki.common.FoxNetwork.isAway(this)),
 					enableDualSense = host.isPS5 && preferences.dualSenseEnabled,
 					enableKeyboard = preferences.phoneKeyboard))
 			}

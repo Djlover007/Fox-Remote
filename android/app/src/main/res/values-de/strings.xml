@@ -447,4 +447,21 @@
     <string name="vpn_app_missing">App nicht installiert, öffne den Play Store…</string>
     <string name="vpn_sheet_summary">Deine PS5 von überall spielen, ohne PSN</string>
     <string name="vpn_play_button">Mit VPN spielen</string>
+    <!-- Fox Remote: Verbesserungen -->
+    <string name="preferences_auto_quality_title">Qualität für unterwegs automatisch</string>
+    <string name="preferences_auto_quality_summary">Per VPN oder Mobilfunk die Qualität für unterwegs nehmen (z. B. „Flüssig“)</string>
+    <string name="vpn_test">Ist die PS5 erreichbar?</string>
+    <string name="vpn_test_running">Frage die PS5…</string>
+    <string name="vpn_test_ready">✓ Die PS5 ist an und erreichbar</string>
+    <string name="vpn_test_standby">✓ Die PS5 ist erreichbar und im Ruhemodus</string>
+    <string name="vpn_test_unreachable">✗ Keine Antwort. Ist die PS5 an oder im Ruhemodus, und stimmt die IP?</string>
+    <string name="vpn_test_unreachable_vpn">✗ Keine Antwort über das VPN. Prüfe die IP und ob das VPN ins Heimnetz lässt.</string>
+    <string name="jb_status_loader">Payload-Loader</string>
+    <string name="jb_status_ftp">FTP-Server</string>
+    <string name="jb_status_websrv">websrv</string>
+    <string name="jb_status_check">Prüfen</string>
+    <string name="stream_screenshot">Bildschirmfoto</string>
+    <string name="stream_screenshot_saved">Bildschirmfoto gespeichert unter Bilder › Fox Remote</string>
+    <string name="stream_screenshot_failed">Bildschirmfoto hat nicht geklappt</string>
+    <string name="stream_data_used">Daten: %s</string>
 </resources>

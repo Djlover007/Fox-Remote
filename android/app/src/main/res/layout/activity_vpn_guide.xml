@@ -173,6 +173,25 @@
                     android:layout_marginTop="12dp"
                     android:text="@string/vpn_add_console"
                     app:icon="@drawable/ic_console_simple" />
+
+                <!-- Fox Remote: ist die PS5 ueber diese Verbindung erreichbar? -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/testButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/vpn_test"
+                    app:icon="@drawable/ic_discover_on" />
+
+                <TextView
+                    android:id="@+id/testResultTextView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

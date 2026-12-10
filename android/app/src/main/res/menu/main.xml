@@ -24,6 +24,17 @@
         android:title="@string/action_settings"
         app:showAsAction="ifRoom" />
 
+    <!-- Fox Remote: immer erreichbar, auch wenn schon Konsolen angelegt sind -->
+    <item
+        android:id="@+id/action_vpn"
+        android:title="@string/vpn_play_button"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_jailbreak"
+        android:title="@string/jb_sheet_title"
+        app:showAsAction="never" />
+
     <!-- Shown on TV boxes and when Momiji is the home screen, to get to Wi-Fi, Bluetooth etc. -->
     <item
         android:id="@+id/action_android_settings"

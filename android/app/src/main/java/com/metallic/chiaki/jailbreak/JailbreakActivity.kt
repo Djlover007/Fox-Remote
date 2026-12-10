@@ -99,6 +99,58 @@ class JailbreakActivity: AppCompatActivity()
 		binding.pinButton.setOnClickListener { getPinAndPair() }
 		binding.manualButton.setOnClickListener { openManualRegist(null, null) }
 		binding.foxPs5Button.setOnClickListener { openFoxPs5() }
+		binding.statusButton.setOnClickListener { checkStatus() }
+		for(v in listOf(binding.statusLoaderTextView, binding.statusFtpTextView, binding.statusWebsrvTextView))
+			setStatus(v, null)
+	}
+
+	override fun onResume()
+	{
+		super.onResume()
+		// Gleich beim Oeffnen nachsehen, wenn schon eine IP da ist
+		if(binding.hostEditText.text.toString().trim().isNotEmpty())
+			checkStatus()
+	}
+
+	/** null = unbekannt/pruefe, true = laeuft, false = laeuft nicht */
+	private fun setStatus(view: android.widget.TextView, ok: Boolean?, detail: String? = null)
+	{
+		val label = view.tag as? String ?: view.text.toString().also { view.tag = it }
+		val (dot, color) = when(ok)
+		{
+			true -> "●" to 0xFF4CAF50.toInt()
+			false -> "●" to 0xFFE57373.toInt()
+			null -> "○" to getColor(R.color.md_on_surface_variant)
+		}
+		val text = android.text.SpannableString("$dot  $label" + (detail?.let { " ($it)" } ?: ""))
+		text.setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
+		view.text = text
+	}
+
+	/** Fox Remote: Status-Ampel – Payload-Loader, FTP und websrv auf der PS5 */
+	private fun checkStatus()
+	{
+		val host = binding.hostEditText.text.toString().trim()
+		if(host.isEmpty() || host.contains(' '))
+			return
+		val loaderPort = binding.loaderPortEditText.text.toString().toIntOrNull() ?: Payloads.DEFAULT_LOADER_PORT
+		val ftpPort = binding.ftpPortEditText.text.toString().toIntOrNull() ?: Payloads.DEFAULT_FTP_PORT
+		binding.statusButton.isEnabled = false
+		for(v in listOf(binding.statusLoaderTextView, binding.statusFtpTextView, binding.statusWebsrvTextView))
+			setStatus(v, null)
+		Thread {
+			val loader = (listOf(loaderPort) + Payloads.LOADER_PORTS).distinct().firstOrNull { Payloads.isOpen(host, it, 1500) }
+			val ftp = (listOf(ftpPort, 1337, 2121)).distinct().firstOrNull { Payloads.isOpen(host, it, 1500) }
+			val websrv = Payloads.httpStatus(host, Payloads.WEBSRV_PORT, "/version", 1500) == 200
+			runOnUiThread {
+				if(isFinishing)
+					return@runOnUiThread
+				binding.statusButton.isEnabled = true
+				setStatus(binding.statusLoaderTextView, loader != null, loader?.let { "Port $it" })
+				setStatus(binding.statusFtpTextView, ftp != null, ftp?.let { "Port $it" })
+				setStatus(binding.statusWebsrvTextView, websrv, if(websrv) "Port ${Payloads.WEBSRV_PORT}" else null)
+			}
+		}.start()
 	}
 
 	/** Fox Remote: opens the Fox PS5 app (FTP and payloads), or its page if it isn't installed */
