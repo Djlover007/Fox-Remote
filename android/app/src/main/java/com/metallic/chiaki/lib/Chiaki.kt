@@ -107,6 +107,9 @@ private class ChiakiNative
 		@JvmStatic external fun sessionKeyboardSetText(ptr: Long, text: ByteArray): Int
 		@JvmStatic external fun sessionKeyboardAccept(ptr: Long): Int
 		@JvmStatic external fun sessionKeyboardReject(ptr: Long): Int
+		@JvmStatic external fun sessionMicConnect(ptr: Long): Int
+		@JvmStatic external fun sessionMicSetMuted(ptr: Long, muted: Boolean): Int
+		@JvmStatic external fun sessionMicFrame(ptr: Long, pcm: ShortArray): Int
 		@JvmStatic external fun sessionGetStats(ptr: Long, stats: FloatArray)
 		@JvmStatic external fun sessionLogInfo(ptr: Long, text: String)
 		@JvmStatic external fun holepunchListDevices(result: CreateResult, token: String, ps5: Boolean): Array<HolepunchDevice>?
@@ -647,6 +650,22 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean,
 	fun keyboardAccept()
 	{
 		withNative { ChiakiNative.sessionKeyboardAccept(it) }
+	}
+
+	/** Fox Remote: connects the phone's microphone to the console; true when that worked */
+	fun micConnect(): Boolean =
+		withNative { ChiakiNative.sessionMicConnect(it) == 0 } ?: false
+
+	/** Fox Remote: mutes or unmutes the microphone on the console */
+	fun micSetMuted(muted: Boolean)
+	{
+		withNative { ChiakiNative.sessionMicSetMuted(it, muted) }
+	}
+
+	/** Fox Remote: one 10 ms frame of 48 kHz 16 bit stereo PCM (960 values) */
+	fun micFrame(pcm: ShortArray)
+	{
+		withNative { ChiakiNative.sessionMicFrame(it, pcm) }
 	}
 
 	/** Fox Remote: closes the console's keyboard, dropping the text */

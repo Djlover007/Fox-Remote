@@ -112,19 +112,42 @@ class JailbreakActivity: AppCompatActivity()
 			checkStatus()
 	}
 
-	/** null = unbekannt/pruefe, true = laeuft, false = laeuft nicht */
-	private fun setStatus(view: android.widget.TextView, ok: Boolean?, detail: String? = null)
+	/** null = unbekannt/pruefe, true = laeuft, false = laeuft nicht; [onStart] = rot und antippbar */
+	private fun setStatus(view: android.widget.TextView, ok: Boolean?, detail: String? = null, onStart: (() -> Unit)? = null)
 	{
 		val label = view.tag as? String ?: view.text.toString().also { view.tag = it }
+		if(ok == false && onStart != null)
+		{
+			view.setOnClickListener { onStart() }
+			view.isClickable = true
+		}
+		else
+		{
+			view.setOnClickListener(null)
+			view.isClickable = false
+		}
 		val (dot, color) = when(ok)
 		{
 			true -> "●" to 0xFF4CAF50.toInt()
 			false -> "●" to 0xFFE57373.toInt()
 			null -> "○" to getColor(R.color.md_on_surface_variant)
 		}
-		val text = android.text.SpannableString("$dot  $label" + (detail?.let { " ($it)" } ?: ""))
+		val start = if(ok == false && onStart != null) " – " + getString(R.string.jb_status_tap_to_start) else ""
+		val text = android.text.SpannableString("$dot  $label" + (detail?.let { " ($it)" } ?: "") + start)
 		text.setSpan(android.text.style.ForegroundColorSpan(color), 0, 1, 0)
 		view.text = text
+	}
+
+	/** Fox Remote: startet ftpsrv oder websrv auf der PS5 und prueft danach den Status neu */
+	private fun startService(ftp: Boolean) = runTask { ps5 ->
+		if(ftp)
+		{
+			val port = Payloads.ensureFtp(this, ps5.host, ps5.loaderPort, ps5.ftpPort, this::log)
+			main.post { binding.ftpPortEditText.setText(port.toString()) }
+		}
+		else
+			Payloads.ensureWebsrv(this, ps5.host, ps5.loaderPort, this::log)
+		main.post { checkStatus() }
 	}
 
 	/** Fox Remote: Status-Ampel – Payload-Loader, FTP und websrv auf der PS5 */
@@ -147,8 +170,11 @@ class JailbreakActivity: AppCompatActivity()
 					return@runOnUiThread
 				binding.statusButton.isEnabled = true
 				setStatus(binding.statusLoaderTextView, loader != null, loader?.let { "Port $it" })
-				setStatus(binding.statusFtpTextView, ftp != null, ftp?.let { "Port $it" })
-				setStatus(binding.statusWebsrvTextView, websrv, if(websrv) "Port ${Payloads.WEBSRV_PORT}" else null)
+				// Laeuft der Loader, kann Fox Remote fehlende Dienste per Antippen starten
+				setStatus(binding.statusFtpTextView, ftp != null, ftp?.let { "Port $it" },
+					if(loader != null) ({ startService(ftp = true) }) else null)
+				setStatus(binding.statusWebsrvTextView, websrv, if(websrv) "Port ${Payloads.WEBSRV_PORT}" else null,
+					if(loader != null) ({ startService(ftp = false) }) else null)
 			}
 		}.start()
 	}
@@ -258,7 +284,9 @@ class JailbreakActivity: AppCompatActivity()
 		log("— $folder starten —")
 		val zip = Payloads.fetch(this, src, this::log)
 		Payloads.ensureWebsrv(this, ps5.host, ps5.loaderPort, this::log)
-		val elfPath = Payloads.uploadHomebrew(ps5.host, ps5.ftpPort, folder, zip, this::log)
+		// Fox Remote: laeuft kein FTP-Server, startet Fox Remote ftpsrv selbst
+		val ftpPort = Payloads.ensureFtp(this, ps5.host, ps5.loaderPort, ps5.ftpPort, this::log)
+		val elfPath = Payloads.uploadHomebrew(ps5.host, ftpPort, folder, zip, this::log)
 		log("Starte $folder auf der PS5 …")
 		Payloads.launchHomebrew(ps5.host, elfPath)
 		log("$folder läuft jetzt auf dem Fernseher.")

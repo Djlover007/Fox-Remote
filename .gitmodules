@@ -35,3 +35,6 @@
 	url = https://github.com/miniupnp/miniupnp.git
 	# the build patches its CMake setup in place
 	ignore = dirty
+[submodule "android/app/src/main/cpp/opus"]
+	path = android/app/src/main/cpp/opus
+	url = https://github.com/xiph/opus.git

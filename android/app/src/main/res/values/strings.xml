@@ -513,4 +513,18 @@
     <string name="stream_screenshot_saved">Screenshot saved in Pictures › Fox Remote</string>
     <string name="stream_screenshot_failed">Screenshot didn\'t work</string>
     <string name="stream_data_used">Data: %s</string>
+    <!-- Fox Remote: quick start, battery saver, services, microphone -->
+    <string name="preferences_quick_start_title">Quick start</string>
+    <string name="preferences_quick_start_summary">When opening Fox Remote, connect right away to the PS5 you played last</string>
+    <string name="quick_start_not_found">Quick start: %s wasn\'t found</string>
+    <string name="preferences_battery_saver_title">Battery saver</string>
+    <string name="preferences_battery_saver_summary" formatted="false">With little battery (under 20 %) or in battery saver mode: 720p with 30 frames</string>
+    <string name="battery_saver_active">Battery saver: 720p with 30 frames</string>
+    <string name="jb_status_tap_to_start">tap to start</string>
+    <string name="stream_mic_on">Microphone on</string>
+    <string name="stream_mic_off">Microphone off</string>
+    <string name="stream_mic_enabled">Microphone on. Best with headphones, otherwise the PS5 hears the game sound too</string>
+    <string name="stream_mic_disabled">Microphone off</string>
+    <string name="stream_mic_failed">The microphone couldn\'t be turned on</string>
+    <string name="stream_mic_no_permission">Voice chat needs the microphone permission</string>
 </resources>

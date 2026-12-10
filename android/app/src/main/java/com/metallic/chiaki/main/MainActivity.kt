@@ -49,6 +49,8 @@ import com.metallic.chiaki.common.ext.fitSystemBars
 
 /** Fox Remote: Startbild nur einmal pro App-Start */
 private var splashShown = false
+/** Fox Remote: Schnellstart nur einmal pro App-Start, nicht nach jedem Stream */
+private var quickStartDone = false
 
 class MainActivity : AppCompatActivity()
 {
@@ -163,7 +165,25 @@ class MainActivity : AppCompatActivity()
 		viewModel.registeredHosts.observe(this, Observer { ConsoleShortcuts.update(this, it) })
 		// Not again when the activity is recreated
 		if(savedInstanceState == null)
+		{
 			connectHostFromIntent(intent)
+			// Fox Remote: Schnellstart – einmal pro App-Start direkt die zuletzt gespielte PS5
+			if(!quickStartDone && intent.action == Intent.ACTION_MAIN && !intent.hasExtra(EXTRA_CONNECT_HOST_MAC)
+				&& Preferences(this).quickStart)
+			{
+				quickStartDone = true
+				ConsoleShortcuts.lastPlayed(this)?.let { console ->
+					// Nach dem Startbild, damit beides nicht uebereinander liegt
+					binding.root.postDelayed({
+						if(!isFinishing && connectHostMac == null)
+						{
+							connectHostQuiet = true
+							connectHostFromIntent(playIntent(this, console.mac, console.name))
+						}
+					}, 1300)
+				}
+			}
+		}
 		viewModel.psnSignInExpired.observe(this, Observer { expired ->
 			if(expired)
 				showPsnSignInExpired()
@@ -322,6 +342,18 @@ class MainActivity : AppCompatActivity()
 		item.setIcon(if(active) R.drawable.ic_discover_on else R.drawable.ic_discover_off)
 	}
 
+	/**
+	 * Fox Remote: Akku-Sparmodus – bei wenig Akku oder im Energiesparmodus des Handys 720p mit
+	 * 30 Bildern, sonst null (dann gilt die normale Qualitaet)
+	 */
+	private fun batteryProfile(preferences: Preferences, ps5: Boolean): com.metallic.chiaki.lib.ConnectVideoProfile?
+	{
+		if(!preferences.batterySaver || !com.metallic.chiaki.common.FoxNetwork.isBatteryLow(this))
+			return null
+		Toast.makeText(this, R.string.battery_saver_active, Toast.LENGTH_LONG).show()
+		return preferences.batterySaverProfile(ps5)
+	}
+
 	/** Fox Remote: kurzes Startbild „Design by Mr.Fox“, nur beim ersten Start der App */
 	private fun showSplash()
 	{
@@ -445,7 +477,7 @@ class MainActivity : AppCompatActivity()
 			// Registering through PSN gives the session its keys, so these can be empty
 			startStream(host, ConnectInfo(host.isPS5, host.host, registeredHost?.rpRegistKey ?: ByteArray(SESSION_KEY_SIZE),
 				registeredHost?.rpKey ?: ByteArray(SESSION_KEY_SIZE),
-				preferences.videoProfile(registeredHost?.serverMac, host.isPS5, away = true),
+				batteryProfile(preferences, host.isPS5) ?: preferences.videoProfile(registeredHost?.serverMac, host.isPS5, away = true),
 				enableDualSense = host.isPS5 && preferences.dualSenseEnabled, psnConsoleUid = host.consoleUid,
 				enableKeyboard = preferences.phoneKeyboard))
 		}
@@ -455,7 +487,7 @@ class MainActivity : AppCompatActivity()
 				val preferences = Preferences(this)
 				startStream(host, ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey,
 					// Fox Remote: per VPN oder Mobilfunk automatisch die Qualitaet fuer unterwegs
-					preferences.videoProfile(registeredHost.serverMac, host.isPS5,
+					batteryProfile(preferences, host.isPS5) ?: preferences.videoProfile(registeredHost.serverMac, host.isPS5,
 						away = preferences.autoQuality && com.metallic.chiaki.common.FoxNetwork.isAway(this)),
 					enableDualSense = host.isPS5 && preferences.dualSenseEnabled,
 					enableKeyboard = preferences.phoneKeyboard))
@@ -556,9 +588,18 @@ class MainActivity : AppCompatActivity()
 	private val connectHostHandler = Handler(Looper.getMainLooper())
 	private var connectHostDialog: AlertDialog? = null
 	private var connectHostName: String? = null
+	/** Fox Remote: beim Schnellstart bei „nicht gefunden“ nur kurz Bescheid geben, ohne Fehlerfenster */
+	private var connectHostQuiet = false
+
 	private val connectHostTimeout = Runnable {
 		val name = connectHostName
+		val quiet = connectHostQuiet
 		stopConnectHost()
+		if(quiet)
+		{
+			Toast.makeText(this, getString(R.string.quick_start_not_found, name ?: getString(R.string.connect_host_your_console)), Toast.LENGTH_LONG).show()
+			return@Runnable
+		}
 		val message = getString(R.string.connect_host_not_found, name ?: getString(R.string.connect_host_your_console)) +
 			(if(PsnAccount(this).isSignedIn) "" else "\n\n" + getString(R.string.connect_host_not_found_psn))
 		MaterialAlertDialogBuilder(this)
@@ -590,6 +631,7 @@ class MainActivity : AppCompatActivity()
 
 	private fun stopConnectHost()
 	{
+		connectHostQuiet = false
 		connectHostHandler.removeCallbacks(connectHostTimeout)
 		connectHostMac = null
 		connectHostName = null

@@ -40,6 +40,19 @@ object FoxNetwork
 		false
 	}
 
+	/** Akku unter 20 % und laedt nicht, oder der Energiesparmodus des Handys ist an */
+	fun isBatteryLow(context: Context): Boolean = try
+	{
+		val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+		val bm = context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+		val level = bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+		pm.isPowerSaveMode || (level in 1..20 && !bm.isCharging)
+	}
+	catch(e: Exception)
+	{
+		false
+	}
+
 	enum class PingResult { READY, STANDBY, OFF_OR_UNREACHABLE }
 
 	/**

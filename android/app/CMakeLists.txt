@@ -27,3 +27,13 @@ add_subdirectory(src/main/cpp/oboe)
 # The pinned oboe version uses assert() in its resampler without including <cassert>, which newer NDKs reject
 target_compile_options(oboe PRIVATE -include cassert)
 target_link_libraries(chiaki-jni oboe)
+
+# Fox Remote: libopus (Submodul, v1.5.2), um das Mikrofon fuer den Sprach-Chat an die Konsole zu schicken
+set(OPUS_BUILD_SHARED_LIBRARY OFF CACHE BOOL "" FORCE)
+set(OPUS_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(OPUS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
+add_subdirectory(src/main/cpp/opus EXCLUDE_FROM_ALL)
+set_target_properties(opus PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(chiaki-jni opus)

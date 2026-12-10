@@ -464,4 +464,18 @@
     <string name="stream_screenshot_saved">Bildschirmfoto gespeichert unter Bilder › Fox Remote</string>
     <string name="stream_screenshot_failed">Bildschirmfoto hat nicht geklappt</string>
     <string name="stream_data_used">Daten: %s</string>
+    <!-- Fox Remote: Schnellstart, Akku-Sparmodus, Dienste, Mikrofon -->
+    <string name="preferences_quick_start_title">Schnellstart</string>
+    <string name="preferences_quick_start_summary">Beim Öffnen von Fox Remote gleich mit der zuletzt gespielten PS5 verbinden</string>
+    <string name="quick_start_not_found">Schnellstart: %s wurde nicht gefunden</string>
+    <string name="preferences_battery_saver_title">Akku-Sparmodus</string>
+    <string name="preferences_battery_saver_summary" formatted="false">Bei wenig Akku (unter 20 %) oder im Energiesparmodus: 720p mit 30 Bildern</string>
+    <string name="battery_saver_active">Akku-Sparmodus: 720p mit 30 Bildern</string>
+    <string name="jb_status_tap_to_start">antippen zum Starten</string>
+    <string name="stream_mic_on">Mikrofon an</string>
+    <string name="stream_mic_off">Mikrofon aus</string>
+    <string name="stream_mic_enabled">Mikrofon an. Am besten mit Kopfhörern, sonst hört die PS5 den Spielton mit</string>
+    <string name="stream_mic_disabled">Mikrofon aus</string>
+    <string name="stream_mic_failed">Das Mikrofon ließ sich nicht einschalten</string>
+    <string name="stream_mic_no_permission">Für den Sprach-Chat braucht Fox Remote die Mikrofon-Erlaubnis</string>
 </resources>

@@ -321,6 +321,37 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 	private var lastFragmentControllerState = com.metallic.chiaki.lib.ControllerState()
 	private var lastStreamTouchpadControllerState = com.metallic.chiaki.lib.ControllerState()
 
+	// Fox Remote: Mikrofon-Erlaubnis fuer den Sprach-Chat
+	private val micPermissionLauncher = registerForActivityResult(
+		androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+		if(granted)
+			enableMic()
+		else
+			showHint(getString(R.string.stream_mic_no_permission), HINT_LONG_MS)
+	}
+
+	/** Fox Remote: Mikrofon an/aus; beim ersten Mal fragt Android nach der Erlaubnis */
+	private fun toggleMic()
+	{
+		if(viewModel.session.micOn.value == true)
+		{
+			viewModel.session.setMicEnabled(false)
+			showHint(getString(R.string.stream_mic_disabled), HINT_SHORT_MS)
+			return
+		}
+		if(androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+			== android.content.pm.PackageManager.PERMISSION_GRANTED)
+			enableMic()
+		else
+			micPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+	}
+
+	private fun enableMic()
+	{
+		val ok = viewModel.session.setMicEnabled(true)
+		showHint(getString(if(ok) R.string.stream_mic_enabled else R.string.stream_mic_failed), HINT_LONG_MS)
+	}
+
 	// Fox Remote: the big remote-control buttons for menus and media
 	private var lastRemoteControllerState = com.metallic.chiaki.lib.ControllerState()
 
@@ -984,6 +1015,8 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			getString(R.string.button_ps) to { pressPsButton() },
 			// Fox Remote: Bildschirmfoto vom Stream in die Galerie
 			getString(R.string.stream_screenshot) to { takeScreenshot() },
+			// Fox Remote: Handy-Mikrofon fuer den Sprach-Chat
+			(if(viewModel.session.micOn.value == true) getString(R.string.stream_mic_off) else getString(R.string.stream_mic_on)) to { toggleMic() },
 			keyboardText?.let { getString(R.string.stream_keyboard_title) to { showKeyboardDialog(it) } },
 			// Fox Remote: big remote-control buttons for menus and media
 			(if(binding.remoteControl.root.isVisible) getString(R.string.stream_remote_off) else getString(R.string.stream_remote_on)) to {

@@ -87,6 +87,21 @@
             app:isPreferenceVisible="false"
             app:icon="@drawable/ic_gamepad" />
 
+        <!-- Fox Remote: Schnellstart und Akku-Sparmodus -->
+        <SwitchPreference
+            app:key="fox_quick_start"
+            app:defaultValue="false"
+            app:title="@string/preferences_quick_start_title"
+            app:summary="@string/preferences_quick_start_summary"
+            app:icon="@drawable/ic_play" />
+
+        <SwitchPreference
+            app:key="fox_battery_saver"
+            app:defaultValue="true"
+            app:title="@string/preferences_battery_saver_title"
+            app:summary="@string/preferences_battery_saver_summary"
+            app:icon="@drawable/ic_power" />
+
         <!-- Fox Remote: Qualitaet automatisch fuer unterwegs -->
         <SwitchPreference
             app:key="fox_auto_quality"

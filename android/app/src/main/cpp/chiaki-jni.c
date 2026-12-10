@@ -26,6 +26,10 @@
 #include "log.h"
 #include "chiaki-jni.h"
 
+// Fox Remote: Mikrofon fuer den Sprach-Chat, als Opus an die Konsole
+#include <chiaki/audiosender.h>
+#include <opus.h>
+
 static char *strdup_jni(const char *str)
 {
 	if(!str)
@@ -146,6 +150,10 @@ typedef struct android_chiaki_session_t
 	jmethodID java_session_event_trigger_intensity_meth;
 	jmethodID java_session_event_cant_display_meth;
 	jmethodID java_session_event_keyboard_meth;
+	// Fox Remote: microphone, created on first use once the session is connected
+	OpusEncoder *mic_encoder;
+	ChiakiAudioSender *mic_sender;
+	bool mic_connected;
 	jfieldID java_controller_state_buttons;
 	jfieldID java_controller_state_l2_state;
 	jfieldID java_controller_state_r2_state;
@@ -643,6 +651,10 @@ JNIEXPORT void JNICALL JNI_FCN(sessionFree)(JNIEnv *env, jobject obj, jlong ptr)
 	if(!session)
 		return;
 	CHIAKI_LOGI(session->log, "Shutting down JNI Session");
+	if(session->mic_sender)
+		chiaki_audio_sender_free(session->mic_sender);
+	if(session->mic_encoder)
+		opus_encoder_destroy(session->mic_encoder);
 	chiaki_session_fini(&session->session);
 	android_chiaki_video_decoder_fini(&session->video_decoder);
 	android_chiaki_audio_decoder_fini(&session->audio_decoder);
@@ -758,6 +770,79 @@ JNIEXPORT void JNICALL JNI_FCN(sessionSetLoginPin)(JNIEnv *env, jobject obj, jlo
 	const char *pin = E->GetStringUTFChars(env, pin_java, NULL);
 	chiaki_session_set_login_pin(&session->session, (const uint8_t *)pin, strlen(pin));
 	E->ReleaseStringUTFChars(env, pin_java, pin);
+}
+
+/**
+ * Fox Remote: connects the phone's microphone to the console (once per session). The console
+ * expects 48 kHz stereo Opus in 10 ms frames of exactly 40 bytes, like chiaki-ng sends it.
+ */
+#define FOX_MIC_RATE 48000
+#define FOX_MIC_CHANNELS 2
+#define FOX_MIC_FRAME_SAMPLES 480
+#define FOX_MIC_PACKET_BYTES 40
+
+JNIEXPORT jint JNICALL JNI_FCN(sessionMicConnect)(JNIEnv *env, jobject obj, jlong ptr)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(session->mic_connected)
+		return CHIAKI_ERR_SUCCESS;
+	if(!session->mic_encoder)
+	{
+		int error = 0;
+		session->mic_encoder = opus_encoder_create(FOX_MIC_RATE, FOX_MIC_CHANNELS, OPUS_APPLICATION_RESTRICTED_LOWDELAY, &error);
+		if(error != OPUS_OK || !session->mic_encoder)
+		{
+			CHIAKI_LOGE(session->log, "Microphone: Opus encoder failed: %s", opus_strerror(error));
+			session->mic_encoder = NULL;
+			return CHIAKI_ERR_UNKNOWN;
+		}
+	}
+	if(!session->mic_sender)
+	{
+		session->mic_sender = chiaki_audio_sender_new(session->log, &session->session);
+		if(!session->mic_sender)
+		{
+			CHIAKI_LOGE(session->log, "Microphone: audio sender failed");
+			return CHIAKI_ERR_MEMORY;
+		}
+	}
+	ChiakiErrorCode err = chiaki_session_connect_microphone(&session->session);
+	if(err == CHIAKI_ERR_SUCCESS)
+	{
+		session->mic_connected = true;
+		CHIAKI_LOGI(session->log, "Microphone connected");
+	}
+	return err;
+}
+
+/** Fox Remote: mutes or unmutes the microphone on the console's side */
+JNIEXPORT jint JNICALL JNI_FCN(sessionMicSetMuted)(JNIEnv *env, jobject obj, jlong ptr, jboolean muted)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session->mic_connected)
+		return CHIAKI_ERR_UNINITIALIZED;
+	// The library's flag means "is muted now, so unmute": true unmutes, false mutes
+	return chiaki_session_toggle_microphone(&session->session, muted ? false : true);
+}
+
+/** Fox Remote: one 10 ms frame of 16 bit stereo PCM (960 values), encoded and sent */
+JNIEXPORT jint JNICALL JNI_FCN(sessionMicFrame)(JNIEnv *env, jobject obj, jlong ptr, jshortArray pcm_array)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	if(!session->mic_connected || !session->mic_encoder || !session->mic_sender)
+		return CHIAKI_ERR_UNINITIALIZED;
+	jsize len = E->GetArrayLength(env, pcm_array);
+	if(len < FOX_MIC_FRAME_SAMPLES * FOX_MIC_CHANNELS)
+		return CHIAKI_ERR_INVALID_DATA;
+	opus_int16 pcm[FOX_MIC_FRAME_SAMPLES * FOX_MIC_CHANNELS];
+	E->GetShortArrayRegion(env, pcm_array, 0, FOX_MIC_FRAME_SAMPLES * FOX_MIC_CHANNELS, (jshort *)pcm);
+	unsigned char packet[FOX_MIC_PACKET_BYTES];
+	int r = opus_encode(session->mic_encoder, pcm, FOX_MIC_FRAME_SAMPLES, packet, FOX_MIC_PACKET_BYTES);
+	if(r < 1)
+		return CHIAKI_ERR_UNKNOWN;
+	// Packets shorter than 40 bytes are silence; the sender skips them itself
+	chiaki_audio_sender_opus_data(session->mic_sender, packet, (size_t)r);
+	return CHIAKI_ERR_SUCCESS;
 }
 
 /** Fox Remote: the text of the console's keyboard, as UTF-8 */

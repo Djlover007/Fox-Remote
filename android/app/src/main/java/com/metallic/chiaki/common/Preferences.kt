@@ -162,6 +162,23 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(phoneKeyboardKey, true)
 		set(value) { sharedPreferences.edit().putBoolean(phoneKeyboardKey, value).apply() }
 
+	/** Fox Remote: beim App-Start direkt mit der zuletzt gespielten PS5 verbinden */
+	val quickStartKey get() = "fox_quick_start"
+	var quickStart
+		get() = sharedPreferences.getBoolean(quickStartKey, false)
+		set(value) { sharedPreferences.edit().putBoolean(quickStartKey, value).apply() }
+
+	/** Fox Remote: bei wenig Akku sparsamer streamen */
+	val batterySaverKey get() = "fox_battery_saver"
+	var batterySaver
+		get() = sharedPreferences.getBoolean(batterySaverKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(batterySaverKey, value).apply() }
+
+	/** Fox Remote: 720p mit 30 Bildern und wenig Daten – das Handy dekodiert nur halb so viele Bilder */
+	fun batterySaverProfile(ps5: Boolean): ConnectVideoProfile =
+		ConnectVideoProfile.preset(Resolution.RES_720P.preset, FPS.FPS_30.preset, codec.codec)
+			.copy(bitrate = SMOOTH_BITRATE)
+
 	/** Fox Remote: per VPN oder Mobilfunk automatisch die Qualitaet fuer unterwegs nehmen */
 	val autoQualityKey get() = "fox_auto_quality"
 	var autoQuality

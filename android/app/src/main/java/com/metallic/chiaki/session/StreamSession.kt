@@ -74,6 +74,42 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 	val rumbleState: LiveData<RumbleEvent> get() = _rumbleState
 	private val _cantDisplay = MutableLiveData(false)
 	val cantDisplay: LiveData<Boolean> get() = _cantDisplay
+	// Fox Remote: Handy-Mikrofon fuer den Sprach-Chat
+	private var mic: FoxMic? = null
+	private val _micOn = MutableLiveData(false)
+	val micOn: LiveData<Boolean> get() = _micOn
+
+	/** Fox Remote: schaltet das Mikrofon an oder aus; false, wenn es nicht ging */
+	fun setMicEnabled(enabled: Boolean): Boolean
+	{
+		if(!enabled)
+		{
+			stopMic()
+			return true
+		}
+		val s = session ?: return false
+		if(!s.micConnect())
+			return false
+		val m = mic ?: FoxMic { pcm -> session?.micFrame(pcm) }.also { mic = it }
+		if(!m.start())
+			return false
+		s.micSetMuted(false)
+		_micOn.value = true
+		return true
+	}
+
+	private fun stopMic()
+	{
+		mic?.let {
+			if(it.isRunning)
+				session?.micSetMuted(true)
+			it.stop()
+		}
+		mic = null
+		if(_micOn.value == true)
+			_micOn.value = false
+	}
+
 	private val _keyboard = MutableLiveData<String?>(null)
 	/** Fox Remote: the text in the console's keyboard while it is open, otherwise null */
 	val keyboard: LiveData<String?> get() = _keyboard
@@ -125,6 +161,8 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 	 */
 	private fun shutdown(inBackground: Boolean)
 	{
+		// Fox Remote: das Mikrofon gehoert zu dieser Sitzung
+		stopMic()
 		synchronized(psnLock) {
 			psnAttempt++
 			psnConnection?.cancel()

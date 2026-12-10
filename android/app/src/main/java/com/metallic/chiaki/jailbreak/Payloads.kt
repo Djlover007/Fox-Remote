@@ -43,6 +43,11 @@ object Payloads
 	val LINKDEV = PayloadSource("LinkDev",
 		"https://github.com/ps5-payload-dev/linkdev/releases/latest/download/LinkDev.zip", "LinkDev.zip")
 
+	/** FTP-Server fuer die PS5, falls etaHEN keinen laufen hat (ps5-payload-dev, GPLv3), Port 2121 */
+	val FTPSRV = PayloadSource("ftpsrv",
+		"https://github.com/ps5-payload-dev/ftpsrv/releases/latest/download/ftpsrv-ps5.elf", "ftpsrv-ps5.elf")
+	const val FTPSRV_PORT = 2121
+
 	const val DEFAULT_LOADER_PORT = 9021
 	const val DEFAULT_FTP_PORT = 1337
 	const val WEBSRV_PORT = 8080
@@ -234,6 +239,33 @@ object Payloads
 			Thread.sleep(1000)
 		}
 		throw PayloadException("websrv antwortet nicht auf Port $WEBSRV_PORT. Starte die PS5 neu, jailbreake sie wieder und versuch es nochmal.")
+	}
+
+	/**
+	 * Gibt den Port eines laufenden FTP-Servers zurueck; laeuft keiner, startet Fox Remote ftpsrv
+	 * ueber den Payload-Loader und wartet, bis er auf Port 2121 antwortet.
+	 */
+	fun ensureFtp(context: Context, host: String, loaderPort: Int, ftpPort: Int, log: (String) -> Unit): Int
+	{
+		(listOf(ftpPort) + FTP_PORTS).distinct().firstOrNull { isOpen(host, it, 2000) }?.let {
+			log("FTP-Server läuft (Port $it)")
+			return it
+		}
+		log("Kein FTP-Server gefunden, starte ftpsrv …")
+		val elf = fetch(context, FTPSRV, log)
+		val port = loaderPort(host, loaderPort)
+		send(host, port, elf.readBytes())
+		val end = System.currentTimeMillis() + 20000
+		while(System.currentTimeMillis() < end)
+		{
+			if(isOpen(host, FTPSRV_PORT, 1500))
+			{
+				log("ftpsrv läuft (Port $FTPSRV_PORT)")
+				return FTPSRV_PORT
+			}
+			Thread.sleep(1000)
+		}
+		throw PayloadException("ftpsrv antwortet nicht auf Port $FTPSRV_PORT. Starte die PS5 neu, jailbreake sie wieder und versuch es nochmal.")
 	}
 
 	/** Liest ein Homebrew-ZIP (z. B. OffAct.zip) ein: Pfad im Ordner und Inhalt */
