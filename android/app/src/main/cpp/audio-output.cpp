@@ -56,6 +56,8 @@ struct AudioOutput
 	bool use_opensl = false;
 	// Picked by the app, e.g. HDMI instead of a controller's headphone jack, see android_chiaki_audio_output_set_device()
 	int32_t device_id = oboe::kUnspecified;
+	// Fox Remote: while a video is recorded, see android_chiaki_audio_output_set_capturable()
+	bool capturable = false;
 	std::mutex stream_mutex;
 	// Oboe's error thread might still use a replaced stream, so they are only deleted with the AudioOutput
 	std::vector<oboe::ManagedStream> old_streams;
@@ -97,6 +99,10 @@ static void open_stream(AudioOutput *ao)
 		builder.setDeviceId(ao->device_id); // OpenSL ES can't pick the device
 	else if(ao->use_opensl)
 		builder.setAudioApi(oboe::AudioApi::OpenSLES);
+	// Fox Remote: low latency streams can run as MMAP streams, which skip Android's mixer, so a
+	// screen recording wouldn't hear the game. Without low latency they go through the mixer.
+	if(ao->capturable)
+		builder.setPerformanceMode(oboe::PerformanceMode::None);
 
 	auto result = builder.openManagedStream(ao->stream);
 	if(result == oboe::Result::OK)
@@ -150,6 +156,20 @@ extern "C" void android_chiaki_audio_output_set_device(int32_t device_id, void *
 	if(!ao->channels)
 		return; // the stream isn't open yet
 	CHIAKI_LOGI(ao->log, "Audio Output switching to device %d", (int)device_id);
+	open_stream(ao);
+}
+
+extern "C" void android_chiaki_audio_output_set_capturable(int capturable, void *audio_output)
+{
+	auto ao = reinterpret_cast<AudioOutput *>(audio_output);
+	std::lock_guard<std::mutex> lock(ao->stream_mutex);
+	bool value = capturable != 0;
+	if(value == ao->capturable)
+		return;
+	ao->capturable = value;
+	if(!ao->channels)
+		return; // the stream isn't open yet
+	CHIAKI_LOGI(ao->log, "Audio Output reopening Oboe stream %s video recording", value ? "for" : "after");
 	open_stream(ao);
 }
 

@@ -94,6 +94,8 @@ class MainActivity : AppCompatActivity()
 		setContentView(binding.root)
 		binding.root.fitSystemBars()
 		FoxUpdate.checkOnStart(this)
+		// Fox Remote: nach einem Update einmal zeigen, was neu ist
+		com.metallic.chiaki.common.FoxWhatsNew.checkOnStart(this)
 
 		title = ""
 		setSupportActionBar(binding.toolbar)
@@ -420,6 +422,13 @@ class MainActivity : AppCompatActivity()
 		{
 			val ps5Hosts = viewModel.displayHosts.value.orEmpty().filter { it.isPS5 && it.host.isNotEmpty() }.map { it.host }
 			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(this, ps5Hosts.firstOrNull(), ps5Hosts))
+			true
+		}
+
+		// Fox Remote: Diagnose-Bericht zum Teilen bei Problemen
+		R.id.action_diagnose ->
+		{
+			com.metallic.chiaki.common.FoxDiagnose.show(this)
 			true
 		}
 

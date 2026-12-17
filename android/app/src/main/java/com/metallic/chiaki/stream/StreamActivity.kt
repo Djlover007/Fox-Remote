@@ -24,6 +24,7 @@ import android.util.Rational
 import android.view.*
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
@@ -209,6 +210,31 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		})
 		if(streamDataStart < 0)
 			streamDataStart = com.metallic.chiaki.common.FoxNetwork.appTrafficBytes()
+		// Fox Remote: Einschlaf-Timer abgelaufen – PS5 geht schlafen, Stream endet
+		viewModel.session.sleepTimerFired.observe(this, Observer { fired ->
+			if(fired == true && !sleepTimerDone)
+			{
+				sleepTimerDone = true
+				binding.root.removeCallbacks(autoReconnectRunnable)
+				dialog?.dismiss()
+				// Als Meldung, die bleibt auch nach dem Schliessen des Streams sichtbar
+				Toast.makeText(this, R.string.sleep_timer_good_night, Toast.LENGTH_LONG).show()
+				binding.root.postDelayed({ if(!isFinishing) finish() }, 3000)
+			}
+		})
+		// Fox Remote: Video-Aufnahme
+		com.metallic.chiaki.record.ScreenRecordService.recording.observe(this, Observer { on ->
+			updateRecIndicator(on == true)
+			if(on != true)
+				viewModel.session.audioCapturable = false
+		})
+		com.metallic.chiaki.record.ScreenRecordService.result.observe(this, Observer { msg ->
+			if(msg != null)
+			{
+				showHint(msg, HINT_LONG_MS)
+				com.metallic.chiaki.record.ScreenRecordService.result.value = null
+			}
+		})
 		wireRemoteControls()
 		setRemoteControlEnabled(Preferences(this).remoteControlEnabled)
 		adjustStreamViewAspect()
@@ -328,6 +354,272 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			enableMic()
 		else
 			showHint(getString(R.string.stream_mic_no_permission), HINT_LONG_MS)
+	}
+
+	// ---------- Fox Remote: Einschlaf-Timer ----------
+	private var sleepTimerDone = false
+
+	private fun sleepTimerMenuTitle(): String
+	{
+		val end = viewModel.session.sleepTimerEndMs ?: return getString(R.string.sleep_timer)
+		val minutes = ((end - SystemClock.elapsedRealtime()) / 60_000L + 1).coerceAtLeast(1)
+		return getString(R.string.sleep_timer_running, minutes)
+	}
+
+	private fun showSleepTimerDialog()
+	{
+		val options = intArrayOf(15, 30, 45, 60, 90, 120)
+		val labels = options.map { getString(R.string.sleep_timer_minutes, it) }.toMutableList()
+		val running = viewModel.session.sleepTimerEndMs != null
+		if(running)
+			labels.add(getString(R.string.sleep_timer_off))
+		dialog?.dismiss()
+		dialog = MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.sleep_timer_title)
+			.setItems(labels.toTypedArray()) { _, which ->
+				if(which < options.size)
+				{
+					viewModel.session.setSleepTimer(options[which])
+					showHint(getString(R.string.sleep_timer_set, options[which]), HINT_SHORT_MS)
+				}
+				else
+				{
+					viewModel.session.setSleepTimer(null)
+					showHint(getString(R.string.sleep_timer_cancelled), HINT_SHORT_MS)
+				}
+			}
+			.setOnDismissListener { forgetDialog(it) }
+			.create()
+		dialogContents = StreamMenuDialog
+		dialog?.show()
+	}
+
+	// ---------- Fox Remote: automatisch neu verbinden ----------
+	private var connectedSinceMs: Long? = null
+	private var autoReconnectAttempts = 0
+	private val autoReconnectRunnable = Runnable {
+		if(!isFinishing && !sleepTimerDone)
+			reconnect()
+	}
+
+	/**
+	 * Bricht die Verbindung nach dem Spielen ab (Funkloch, Netzwechsel), verbindet Fox Remote bis zu
+	 * dreimal selbst neu, mit wachsender Pause. Die Konsole haelt die alte Sitzung noch ein paar
+	 * Sekunden fest, deshalb zaehlen waehrend der Versuche auch „belegt“ und „keine Verbindung“.
+	 */
+	private fun tryAutoReconnect(reason: com.metallic.chiaki.lib.QuitReason): Boolean
+	{
+		if(!Preferences(this).autoReconnect)
+			return false
+		val now = SystemClock.elapsedRealtime()
+		val since = connectedSinceMs
+		connectedSinceMs = null
+		// Lief der Stream eine Weile, beginnt eine neue Versuchsreihe
+		if(since != null && now - since > 20_000)
+			autoReconnectAttempts = 0
+		val drop = reason.value in intArrayOf(
+			com.metallic.chiaki.lib.QuitReason.CTRL_UNKNOWN,
+			com.metallic.chiaki.lib.QuitReason.STREAM_CONNECTION_UNKNOWN,
+			com.metallic.chiaki.lib.QuitReason.STREAM_CONNECTION_REMOTE_DISCONNECTED)
+		val retryable = drop || reason.value in intArrayOf(
+			com.metallic.chiaki.lib.QuitReason.SESSION_REQUEST_UNKNOWN,
+			com.metallic.chiaki.lib.QuitReason.SESSION_REQUEST_RP_IN_USE,
+			com.metallic.chiaki.lib.QuitReason.CTRL_CONNECT_FAILED)
+		val startsNow = drop && since != null && autoReconnectAttempts == 0
+		val continues = retryable && autoReconnectAttempts in 1..2
+		if(!startsNow && !continues)
+		{
+			autoReconnectAttempts = 0
+			return false
+		}
+		autoReconnectAttempts++
+		val delay = when(autoReconnectAttempts) { 1 -> 3000L; 2 -> 6000L; else -> 10_000L }
+		showHint(getString(R.string.auto_reconnect_hint, autoReconnectAttempts, 3), HINT_LONG_MS)
+		binding.root.removeCallbacks(autoReconnectRunnable)
+		binding.root.postDelayed(autoReconnectRunnable, delay)
+		return true
+	}
+
+	// ---------- Fox Remote: Tasten-Profile ----------
+	private fun showLayoutsDialog()
+	{
+		val prefs = Preferences(this)
+		val names = prefs.controlsLayoutNames()
+		val active = prefs.activeControlsLayout
+		val labels = names.map { if(it == active) "✓ $it" else it }.toMutableList()
+		labels.add(getString(R.string.layouts_save_new))
+		if(names.isNotEmpty())
+			labels.add(getString(R.string.layouts_delete))
+		dialog?.dismiss()
+		dialog = MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.layouts_title)
+			.setItems(labels.toTypedArray()) { _, which ->
+				when
+				{
+					which < names.size ->
+					{
+						prefs.loadControlsLayout(names[which])
+						controlsFragment()?.reloadLayout()
+						showHint(getString(R.string.layouts_loaded, names[which]), HINT_SHORT_MS)
+					}
+					which == names.size -> binding.root.post { askLayoutName() }
+					else -> binding.root.post { showDeleteLayoutDialog() }
+				}
+			}
+			.setOnDismissListener { forgetDialog(it) }
+			.create()
+		dialogContents = StreamMenuDialog
+		dialog?.show()
+	}
+
+	private fun askLayoutName()
+	{
+		val input = EditText(this).apply {
+			hint = getString(R.string.layouts_name_hint)
+			setSingleLine(true)
+			Preferences(this@StreamActivity).activeControlsLayout?.let { setText(it); selectAll() }
+		}
+		val container = FrameLayout(this).apply {
+			val pad = (24 * resources.displayMetrics.density).toInt()
+			setPadding(pad, pad / 2, pad, 0)
+			addView(input)
+		}
+		dialog?.dismiss()
+		dialog = MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.layouts_save_new)
+			.setView(container)
+			.setPositiveButton(R.string.action_save) { _, _ ->
+				val name = input.text.toString().trim().take(40)
+				if(name.isNotEmpty())
+				{
+					Preferences(this).saveControlsLayout(name)
+					showHint(getString(R.string.layouts_saved, name), HINT_SHORT_MS)
+				}
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.setOnDismissListener { forgetDialog(it) }
+			.create()
+		dialogContents = StreamMenuDialog
+		dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+		dialog?.show()
+		input.requestFocus()
+	}
+
+	private fun showDeleteLayoutDialog()
+	{
+		val prefs = Preferences(this)
+		val names = prefs.controlsLayoutNames()
+		if(names.isEmpty())
+			return
+		dialog?.dismiss()
+		dialog = MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.layouts_delete)
+			.setItems(names.toTypedArray()) { _, which ->
+				prefs.deleteControlsLayout(names[which])
+				showHint(getString(R.string.layouts_deleted, names[which]), HINT_SHORT_MS)
+			}
+			.setOnDismissListener { forgetDialog(it) }
+			.create()
+		dialogContents = StreamMenuDialog
+		dialog?.show()
+	}
+
+	// ---------- Fox Remote: Video-Aufnahme ----------
+	private val recordConsentLauncher = registerForActivityResult(
+		androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+		val data = result.data
+		if(result.resultCode == RESULT_OK && data != null)
+			startRecordService(result.resultCode, data)
+		else
+			showHint(getString(R.string.record_cancelled), HINT_SHORT_MS)
+	}
+
+	private val recordAudioPermissionLauncher = registerForActivityResult(
+		androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { _ ->
+		// Auch ohne Erlaubnis weiter, dann eben ohne Ton
+		launchRecordConsent()
+	}
+
+	private fun toggleRecording()
+	{
+		if(com.metallic.chiaki.record.ScreenRecordService.recording.value == true)
+		{
+			startService(com.metallic.chiaki.record.ScreenRecordService.stopIntent(this))
+			showHint(getString(R.string.record_saving), HINT_SHORT_MS)
+			return
+		}
+		if(android.os.Build.VERSION.SDK_INT >= 29 && androidx.core.content.ContextCompat.checkSelfPermission(this,
+				android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+			recordAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+		else
+			launchRecordConsent()
+	}
+
+	private fun launchRecordConsent()
+	{
+		try
+		{
+			val mpm = getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
+			recordConsentLauncher.launch(mpm.createScreenCaptureIntent())
+		}
+		catch(e: Exception)
+		{
+			Log.e(TAG, "Screen capture not available", e)
+			showHint(getString(R.string.record_failed), HINT_SHORT_MS)
+		}
+	}
+
+	private fun startRecordService(resultCode: Int, data: android.content.Intent)
+	{
+		// Hoechstens etwa 720p, Kanten durch 16 teilbar (das moegen die Encoder)
+		val w = binding.root.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+		val h = binding.root.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+		val scale = minOf(1f, 1280f / maxOf(w, h))
+		val vw = ((w * scale).toInt() / 16 * 16).coerceAtLeast(320)
+		val vh = ((h * scale).toInt() / 16 * 16).coerceAtLeast(320)
+		val withAudio = android.os.Build.VERSION.SDK_INT >= 29 && androidx.core.content.ContextCompat.checkSelfPermission(this,
+			android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+		val intent = android.content.Intent(this, com.metallic.chiaki.record.ScreenRecordService::class.java)
+			.setAction(com.metallic.chiaki.record.ScreenRecordService.ACTION_START)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_RESULT_CODE, resultCode)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_RESULT_DATA, data)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_WIDTH, vw)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_HEIGHT, vh)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_DPI, resources.displayMetrics.densityDpi)
+			.putExtra(com.metallic.chiaki.record.ScreenRecordService.EXTRA_AUDIO, withAudio)
+		// Spielton vorher auf den Weg bringen, den die Aufnahme hoeren kann
+		viewModel.session.audioCapturable = withAudio
+		androidx.core.content.ContextCompat.startForegroundService(this, intent)
+		showHint(getString(if(withAudio) R.string.record_started else R.string.record_started_no_sound), HINT_SHORT_MS)
+	}
+
+	private fun recElapsedText(): String
+	{
+		val sec = ((SystemClock.elapsedRealtime() - com.metallic.chiaki.record.ScreenRecordService.startedAtMs) / 1000).coerceAtLeast(0)
+		return "%d:%02d".format(sec / 60, sec % 60)
+	}
+
+	private val recTicker = object: Runnable
+	{
+		override fun run()
+		{
+			if(com.metallic.chiaki.record.ScreenRecordService.recording.value == true)
+			{
+				binding.recIndicatorTextView.text = "● REC " + recElapsedText()
+				binding.recIndicatorTextView.postDelayed(this, 1000)
+			}
+		}
+	}
+
+	private fun updateRecIndicator(on: Boolean)
+	{
+		binding.recIndicatorTextView.removeCallbacks(recTicker)
+		binding.recIndicatorTextView.isVisible = on
+		if(on)
+		{
+			binding.recIndicatorTextView.text = "● REC " + recElapsedText()
+			binding.recIndicatorTextView.post(recTicker)
+		}
 	}
 
 	/** Fox Remote: Mikrofon an/aus; beim ersten Mal fragt Android nach der Erlaubnis */
@@ -508,6 +800,9 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		statsHandler.removeCallbacks(updateStatsRunnable)
 		statsHandler.removeCallbacks(checkBatteryRunnable)
 		stopStreamCheck()
+		// Fox Remote: ohne Stream nichts weiter aufnehmen (sonst landet der Startbildschirm im Video)
+		if(com.metallic.chiaki.record.ScreenRecordService.recording.value == true)
+			startService(com.metallic.chiaki.record.ScreenRecordService.stopIntent(this))
 		viewModel.session.pause()
 		countPlayTime()
 		getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
@@ -807,6 +1102,15 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 	override fun onDestroy()
 	{
 		super.onDestroy()
+		// Fox Remote: kein Neuverbinden und keine Aufnahme mehr nach dem Verlassen des Streams
+		// (binding fehlt, wenn der Stream gar nicht erst starten konnte)
+		if(::binding.isInitialized)
+		{
+			binding.root.removeCallbacks(autoReconnectRunnable)
+			binding.recIndicatorTextView.removeCallbacks(recTicker)
+		}
+		if(isFinishing && com.metallic.chiaki.record.ScreenRecordService.recording.value == true)
+			startService(com.metallic.chiaki.record.ScreenRecordService.stopIntent(this))
 		rumble?.stop()
 		videoRenderer?.release()
 		controlsDisposable.dispose()
@@ -994,6 +1298,20 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		}
 
 	/**
+	 * Fox Remote: Android meldet das Schliessen eines Fensters erst etwas spaeter. Oeffnet ein
+	 * Menuepunkt gleich das naechste Fenster, darf das alte dieses nicht vergessen machen.
+	 */
+	private fun forgetDialog(closed: android.content.DialogInterface)
+	{
+		if(dialog === closed)
+		{
+			dialog = null
+			dialogContents = null
+		}
+		hideSystemUI()
+	}
+
+	/**
 	 * Lets controller-only setups (TV boxes) leave the stream, opened with L1 + R1 + Options + Share.
 	 */
 	private fun showStreamMenu()
@@ -1017,6 +1335,13 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			getString(R.string.stream_screenshot) to { takeScreenshot() },
 			// Fox Remote: Handy-Mikrofon fuer den Sprach-Chat
 			(if(viewModel.session.micOn.value == true) getString(R.string.stream_mic_off) else getString(R.string.stream_mic_on)) to { toggleMic() },
+			// Fox Remote: Video-Clip aufnehmen
+			(if(com.metallic.chiaki.record.ScreenRecordService.recording.value == true)
+				getString(R.string.record_stop_menu, recElapsedText()) else getString(R.string.record_start)) to { toggleRecording() },
+			// Fox Remote: Einschlaf-Timer
+			sleepTimerMenuTitle() to { showSleepTimerDialog() },
+			// Fox Remote: Tasten-Profile
+			controlsFragment()?.let { getString(R.string.layouts_menu) to { showLayoutsDialog() } },
 			keyboardText?.let { getString(R.string.stream_keyboard_title) to { showKeyboardDialog(it) } },
 			// Fox Remote: big remote-control buttons for menus and media
 			(if(binding.remoteControl.root.isVisible) getString(R.string.stream_remote_off) else getString(R.string.stream_remote_on)) to {
@@ -1039,10 +1364,7 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		dialog = MaterialAlertDialogBuilder(this)
 			.setTitle(title)
 			.setItems(items.map { it.first }.toTypedArray()) { _, which -> items[which].second() }
-			.setOnDismissListener {
-				dialog = null
-				hideSystemUI()
-			}
+			.setOnDismissListener { forgetDialog(it) }
 			.create()
 		dialogContents = StreamMenuDialog
 		dialog?.show()
@@ -1234,11 +1556,7 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 			.setView(container)
 			.setPositiveButton(R.string.stream_keyboard_send) { _, _ -> viewModel.session.keyboardClose(accept = true) }
 			.setNegativeButton(android.R.string.cancel) { _, _ -> viewModel.session.keyboardClose(accept = false) }
-			.setOnDismissListener {
-				dialog = null
-				dialogContents = null
-				hideSystemUI()
-			}
+			.setOnDismissListener { forgetDialog(it) }
 			.create()
 		dialogContents = KeyboardDialog
 		dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
@@ -1320,6 +1638,9 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 
 	private fun stateChanged(state: StreamState)
 	{
+		// Fox Remote: fuer das automatische Neuverbinden merken, seit wann der Stream laeuft
+		if(state == StreamStateConnected && connectedSinceMs == null)
+			connectedSinceMs = SystemClock.elapsedRealtime()
 		if(state == StreamStateConnected && playingSinceMs == null)
 			playingSinceMs = SystemClock.elapsedRealtime()
 		else if(state is StreamStateQuit || state is StreamStateCreateError || state is StreamStatePsnError)
@@ -1350,8 +1671,17 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 		{
 			is StreamStateQuit ->
 			{
+				// Fox Remote: nach dem Einschlaf-Timer einfach beenden, ohne Fehlerfenster
+				if(sleepTimerDone)
+				{
+					finish()
+					return
+				}
 				if(dialogContents != StreamQuitDialog)
 				{
+					// Fox Remote: Funkloch oder Netzwechsel – erst selbst neu verbinden
+					if(state.reason.isError && tryAutoReconnect(state.reason))
+						return
 					if(state.reason.isError)
 					{
 						dialog?.dismiss()
@@ -1378,6 +1708,11 @@ class StreamActivity : AppCompatActivity(), View.OnSystemUiVisibilityChangeListe
 							.setNegativeButton(R.string.action_quit_session) { _, _ ->
 								dialog = null
 								finish()
+							}
+							// Fox Remote: gleich einen Bericht fuer die Fehlersuche machen
+							.setNeutralButton(R.string.diag_button) { _, _ ->
+								dialog = null
+								com.metallic.chiaki.common.FoxDiagnose.show(this) { finish() }
 							}
 							.create()
 						dialogContents = StreamQuitDialog

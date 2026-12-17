@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Fox Remote: App-Update -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Fox Remote: Video-Clip vom Stream aufnehmen (Vordergrund-Dienst mit Bildschirmaufnahme) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
@@ -133,6 +136,12 @@
         <activity
             android:name=".regist.PsnSignInReturnActivity"
             android:exported="false" />
+        <!-- Fox Remote: nimmt den Stream als Video auf -->
+        <service
+            android:name=".record.ScreenRecordService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
         <!-- Plays the console played last -->
         <service
             android:name=".shortcut.PlayTileService"

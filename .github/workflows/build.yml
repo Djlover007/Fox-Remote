@@ -52,7 +52,8 @@ jobs:
         run: |
           prev=$(git describe --tags --abbrev=0 --match 'build-*' HEAD 2>/dev/null || true)
           if [ -n "$prev" ]; then range="$prev..HEAD"; else range="-1"; fi
-          git log $range --no-merges --format='%s' | sed 's/^/- /' > notes.md || true
+          # Titel jeder Änderung als Überschrift, darunter die Punkte aus der Beschreibung
+          git log $range --no-merges --format='### %s%n%b' | grep -v -E '^(Co-Authored-By|Claude-Session):' | sed '/^[[:space:]]*$/d' > notes.md || true
           [ -s notes.md ] || echo "- Kleine Verbesserungen und Fehlerbehebungen" > notes.md
           cat notes.md
       - name: APKs umbenennen

@@ -168,6 +168,74 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(quickStartKey, false)
 		set(value) { sharedPreferences.edit().putBoolean(quickStartKey, value).apply() }
 
+	/** Fox Remote: nach einem Verbindungsabbruch von selbst neu verbinden */
+	val autoReconnectKey get() = "fox_auto_reconnect"
+	var autoReconnect
+		get() = sharedPreferences.getBoolean(autoReconnectKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(autoReconnectKey, value).apply() }
+
+	// Fox Remote: Tasten-Profile – gespeicherte Anordnungen der Bildschirmtasten, als JSON.
+	// Der Schluessel beginnt absichtlich nicht mit „fox_ctrl_“, damit Zuruecksetzen die Profile nicht loescht.
+	private val controlsLayoutsKey get() = "fox_layouts"
+
+	private fun controlsLayouts(): org.json.JSONObject = try
+	{
+		org.json.JSONObject(sharedPreferences.getString(controlsLayoutsKey, null) ?: "{}")
+	}
+	catch(e: org.json.JSONException)
+	{
+		org.json.JSONObject()
+	}
+
+	fun controlsLayoutNames(): List<String> = controlsLayouts().keys().asSequence().toList().sortedBy { it.lowercase() }
+
+	/** Speichert die jetzige Anordnung (Positionen, Groesse, Sichtbarkeit) unter [name] */
+	fun saveControlsLayout(name: String)
+	{
+		val offsets = org.json.JSONObject()
+		for((key, value) in sharedPreferences.all)
+			if(key.startsWith("fox_ctrl_") && value is Float)
+				offsets.put(key, value.toDouble())
+		val all = controlsLayouts()
+		all.put(name, org.json.JSONObject()
+			.put("offsets", offsets)
+			.put("scale", controlsScalePercent)
+			.put("alpha", controlsAlphaPercent))
+		sharedPreferences.edit().putString(controlsLayoutsKey, all.toString()).apply()
+		activeControlsLayout = name
+	}
+
+	/** Laedt das Profil [name]; false, wenn es das nicht (mehr) gibt */
+	fun loadControlsLayout(name: String): Boolean
+	{
+		val layout = controlsLayouts().optJSONObject(name) ?: return false
+		val offsets = layout.optJSONObject("offsets") ?: org.json.JSONObject()
+		sharedPreferences.edit().apply {
+			for(key in sharedPreferences.all.keys.filter { it.startsWith("fox_ctrl_") })
+				remove(key)
+			for(key in offsets.keys())
+				putFloat(key, offsets.optDouble(key, 0.0).toFloat())
+			putInt(controlsScaleKey, layout.optInt("scale", 100))
+			putInt(controlsAlphaKey, layout.optInt("alpha", 100))
+		}.apply()
+		activeControlsLayout = name
+		return true
+	}
+
+	fun deleteControlsLayout(name: String)
+	{
+		val all = controlsLayouts()
+		all.remove(name)
+		sharedPreferences.edit().putString(controlsLayoutsKey, all.toString()).apply()
+		if(activeControlsLayout == name)
+			activeControlsLayout = null
+	}
+
+	/** Name des zuletzt geladenen oder gespeicherten Profils */
+	var activeControlsLayout: String?
+		get() = sharedPreferences.getString("fox_layout_active", null)
+		set(value) { sharedPreferences.edit().putString("fox_layout_active", value).apply() }
+
 	/** Fox Remote: bei wenig Akku sparsamer streamen */
 	val batterySaverKey get() = "fox_battery_saver"
 	var batterySaver

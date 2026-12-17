@@ -758,6 +758,12 @@ JNIEXPORT void JNICALL JNI_FCN(sessionSetAudioDevice)(JNIEnv *env, jobject obj, 
 	android_chiaki_audio_output_set_device((int32_t)device_id, session->audio_output);
 }
 
+JNIEXPORT void JNICALL JNI_FCN(sessionSetAudioCapturable)(JNIEnv *env, jobject obj, jlong ptr, jboolean capturable)
+{
+	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;
+	android_chiaki_audio_output_set_capturable(capturable ? 1 : 0, session->audio_output);
+}
+
 JNIEXPORT void JNICALL JNI_FCN(sessionSetHapticsDevice)(JNIEnv *env, jobject obj, jlong ptr, jint device_id)
 {
 	AndroidChiakiSession *session = (AndroidChiakiSession *)ptr;

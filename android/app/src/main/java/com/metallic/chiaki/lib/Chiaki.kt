@@ -101,6 +101,7 @@ private class ChiakiNative
 		@JvmStatic external fun sessionSetControllerState(ptr: Long, controllerState: ControllerState)
 		@JvmStatic external fun sessionSetMotion(ptr: Long, gyroX: Float, gyroY: Float, gyroZ: Float, accelX: Float, accelY: Float, accelZ: Float, timestampUs: Int)
 		@JvmStatic external fun sessionSetAudioDevice(ptr: Long, deviceId: Int)
+		@JvmStatic external fun sessionSetAudioCapturable(ptr: Long, capturable: Boolean)
 		@JvmStatic external fun sessionSetHapticsDevice(ptr: Long, deviceId: Int)
 		@JvmStatic external fun sessionSetLoginPin(ptr: Long, pin: String)
 		@JvmStatic external fun sessionGotoBed(ptr: Long): Int
@@ -705,6 +706,12 @@ class Session(connectInfo: ConnectInfo, logFile: String?, logVerbose: Boolean,
 	fun setAudioDevice(deviceId: Int)
 	{
 		withNative { ChiakiNative.sessionSetAudioDevice(it, deviceId) }
+	}
+
+	/** Fox Remote: true waehrend einer Video-Aufnahme, damit der Spielton mit drauf ist */
+	fun setAudioCapturable(capturable: Boolean)
+	{
+		withNative { ChiakiNative.sessionSetAudioCapturable(it, capturable) }
 	}
 
 	/**

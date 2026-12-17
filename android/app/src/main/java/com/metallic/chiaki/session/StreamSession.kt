@@ -110,6 +110,33 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 			_micOn.value = false
 	}
 
+	// Fox Remote: Einschlaf-Timer – die Konsole geht nach der eingestellten Zeit in den Ruhemodus
+	/** Wann der Timer ablaeuft (SystemClock.elapsedRealtime), oder null, wenn keiner laeuft */
+	var sleepTimerEndMs: Long? = null
+		private set
+	private val _sleepTimerFired = MutableLiveData(false)
+	val sleepTimerFired: LiveData<Boolean> get() = _sleepTimerFired
+	private val sleepTimerRunnable = Runnable {
+		sleepTimerEndMs = null
+		// Laeuft gerade kein Stream (Handy gesperrt), verfaellt der Timer einfach
+		val s = session ?: return@Runnable
+		_sleepTimerFired.value = true
+		thread(name = "Fox sleep timer") { s.gotoBed() }
+	}
+
+	/** Stellt den Einschlaf-Timer auf [minutes] Minuten, oder schaltet ihn mit null/0 aus */
+	fun setSleepTimer(minutes: Int?)
+	{
+		mainHandler.removeCallbacks(sleepTimerRunnable)
+		if(minutes == null || minutes <= 0)
+		{
+			sleepTimerEndMs = null
+			return
+		}
+		sleepTimerEndMs = android.os.SystemClock.elapsedRealtime() + minutes * 60_000L
+		mainHandler.postDelayed(sleepTimerRunnable, minutes * 60_000L)
+	}
+
 	private val _keyboard = MutableLiveData<String?>(null)
 	/** Fox Remote: the text in the console's keyboard while it is open, otherwise null */
 	val keyboard: LiveData<String?> get() = _keyboard
@@ -218,13 +245,25 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 	 */
 	fun release()
 	{
+		mainHandler.removeCallbacks(sleepTimerRunnable)
 		shutdown()
 		dualSenseFeedback?.close()
 		audioRouting.close()
 	}
 
+	/** Fox Remote: waehrend einer Video-Aufnahme ohne Low-Latency spielen, sonst fehlt der Ton im Video */
+	var audioCapturable = false
+		set(value)
+		{
+			if(field == value)
+				return
+			field = value
+			session?.setAudioCapturable(value)
+		}
+
 	private fun applyAudioRouting(session: Session)
 	{
+		session.setAudioCapturable(audioCapturable)
 		session.setAudioDevice(audioRouting.deviceId)
 		session.setHapticsDevice(if(connectInfo.enableDualSense) audioRouting.hapticsDeviceId else 0)
 	}

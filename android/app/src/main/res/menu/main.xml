@@ -35,6 +35,11 @@
         android:title="@string/jb_sheet_title"
         app:showAsAction="never" />
 
+    <item
+        android:id="@+id/action_diagnose"
+        android:title="@string/diag_title"
+        app:showAsAction="never" />
+
     <!-- Shown on TV boxes and when Momiji is the home screen, to get to Wi-Fi, Bluetooth etc. -->
     <item
         android:id="@+id/action_android_settings"

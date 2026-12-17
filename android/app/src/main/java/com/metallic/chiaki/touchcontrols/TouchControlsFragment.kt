@@ -49,6 +49,9 @@ abstract class TouchControlsFragment : Fragment()
 
 	/** Fox Remote: puts the controls back to their normal places, size and look */
 	open fun resetLayout() {}
+
+	/** Fox Remote: applies the saved layout again, e.g. after loading a profile */
+	open fun reloadLayout() {}
 }
 
 class DefaultTouchControlsFragment : TouchControlsFragment()
@@ -174,6 +177,12 @@ class DefaultTouchControlsFragment : TouchControlsFragment()
 	{
 		Preferences(requireContext()).resetControlsLayout()
 		applyCustomization()
+	}
+
+	override fun reloadLayout()
+	{
+		if(_binding != null)
+			applyCustomization()
 	}
 
 	private fun dpadStateChanged(direction: DPadView.Direction?)

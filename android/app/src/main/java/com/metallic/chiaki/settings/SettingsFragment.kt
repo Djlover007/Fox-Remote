@@ -213,6 +213,10 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 			startActivity(com.metallic.chiaki.jailbreak.JailbreakActivity.intent(requireContext(), null)); true }
 		preferenceScreen.findPreference<Preference>("about_update")?.setOnPreferenceClickListener {
 			activity?.let { com.metallic.chiaki.common.FoxUpdate.check(it) }; true }
+		preferenceScreen.findPreference<Preference>("about_whats_new")?.setOnPreferenceClickListener {
+			activity?.let { com.metallic.chiaki.common.FoxWhatsNew.show(it) }; true }
+		preferenceScreen.findPreference<Preference>("about_diagnose")?.setOnPreferenceClickListener {
+			activity?.let { com.metallic.chiaki.common.FoxDiagnose.show(it) }; true }
 
 		// Only where there is a second screen, such as on dual-screen handhelds
 		preferenceScreen.findPreference<Preference>(preferences.secondScreenKey)?.isVisible =

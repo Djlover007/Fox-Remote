@@ -128,7 +128,8 @@ object FoxUpdate
 		val notes = rel.notes.trim().ifEmpty { "Kleine Verbesserungen und Fehlerbehebungen" }
 		MaterialAlertDialogBuilder(activity)
 			.setTitle("Update verfügbar: Version 1.${rel.build}")
-			.setMessage("Installiert: ${BuildConfig.VERSION_NAME}\n\nNeu:\n$notes")
+			.setMessage(android.text.SpannableStringBuilder("Installiert: ${BuildConfig.VERSION_NAME}\n\nNeu:\n")
+				.append(FoxWhatsNew.format(notes)))
 			.setPositiveButton("Jetzt laden") { _, _ -> download(activity, rel) }
 			.setNegativeButton("Später", null)
 			.show()

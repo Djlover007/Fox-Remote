@@ -102,6 +102,14 @@
             app:summary="@string/preferences_battery_saver_summary"
             app:icon="@drawable/ic_power" />
 
+        <!-- Fox Remote: nach einem Funkloch selbst neu verbinden -->
+        <SwitchPreference
+            app:key="fox_auto_reconnect"
+            app:defaultValue="true"
+            app:title="@string/preferences_auto_reconnect_title"
+            app:summary="@string/preferences_auto_reconnect_summary"
+            app:icon="@drawable/ic_link" />
+
         <!-- Fox Remote: Qualitaet automatisch fuer unterwegs -->
         <SwitchPreference
             app:key="fox_auto_quality"
@@ -267,6 +275,19 @@
             app:title="@string/preferences_about_update_title"
             app:summary="@string/preferences_about_update_summary"
             app:icon="@drawable/ic_import" />
+
+        <!-- Fox Remote: Neuerungen und Diagnose-Bericht -->
+        <Preference
+            app:key="about_whats_new"
+            app:title="@string/preferences_whats_new_title"
+            app:summary="@string/preferences_whats_new_summary"
+            app:icon="@drawable/ic_check_circle" />
+
+        <Preference
+            app:key="about_diagnose"
+            app:title="@string/diag_title"
+            app:summary="@string/preferences_diagnose_summary"
+            app:icon="@drawable/ic_log" />
 
         <Preference
             app:isPreferenceVisible="false"
