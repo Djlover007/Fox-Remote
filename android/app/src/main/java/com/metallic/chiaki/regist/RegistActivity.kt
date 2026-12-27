@@ -180,7 +180,8 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		}
 
 
-		val pin = binding.pinEditText.text.toString()
+		// Fox Remote: Code darf mit Leerzeichen eingetippt werden („1234 5678“)
+		val pin = binding.pinEditText.text.toString().filter(Char::isDigit)
 		val pinValid = pin.length == PIN_LENGTH
 
 		binding.hostEditText.error = if(!hostValid) getString(R.string.entered_host_invalid) else null
