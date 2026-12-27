@@ -88,6 +88,27 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		binding.hostEditText.setText(intent.getStringExtra(EXTRA_HOST) ?: "255.255.255.255")
 		binding.broadcastCheckBox.isChecked = intent.getBooleanExtra(EXTRA_BROADCAST, true)
 
+		// Fox Remote: Code wie auf der PS5 anzeigen, mit Leerzeichen nach der 4. Ziffer („1234 5678“)
+		binding.pinEditText.addTextChangedListener(object: android.text.TextWatcher
+		{
+			private var formatting = false
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+			override fun afterTextChanged(s: android.text.Editable?)
+			{
+				if(formatting || s == null)
+					return
+				val digits = s.filter(Char::isDigit).take(PIN_LENGTH).toString()
+				val formatted = if(digits.length > 4) digits.substring(0, 4) + " " + digits.substring(4) else digits
+				if(formatted != s.toString())
+				{
+					formatting = true
+					s.replace(0, s.length, formatted)
+					formatting = false
+				}
+			}
+		})
+
 		// Fox Remote: Konto-ID und Code, z. B. von den Payloads fuer gejailbreakte PS5
 		if(savedInstanceState == null)
 		{
